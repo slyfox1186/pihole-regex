@@ -625,6 +625,8 @@ def build_parser() -> Parser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    if os.geteuid() != 0:
+        raise AppError("Root privileges are required. Run with sudo or as root.")
     args = build_parser().parse_args(argv)
     if args.list:
         return cmd_list(args)

@@ -1243,8 +1243,7 @@ EXAMPLES = (
 )
 
 NOTES = (
-    ("Pi-hole's databases belong to the pihole user. Run this script with sudo, or as a "
-     "member of the pihole group."),
+    "Run this script with sudo or as root.",
     "Several options can be given in one run.",
     "Ctrl+C stops the script with exit code 130. A duplicate removal that is cut short is undone.",
     "Exit codes: 0 done, 1 something failed, 2 bad option, 130 cancelled.",
@@ -1441,6 +1440,9 @@ class ErrorCounter(logging.Handler):
 
 
 def main() -> int:
+    if os.geteuid() != 0:
+        print("Root privileges are required. Run with sudo or as root.", file=sys.stderr)
+        return 1
     parser = build_parser()
     args = parser.parse_args()
 

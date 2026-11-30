@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
+import sys
 import unicodedata
 import urllib.request
 from collections.abc import Iterable
@@ -223,6 +225,9 @@ def pcre2grep_matches(pattern: str, subjects: list[str]) -> tuple[int, list[str]
 
 
 def main() -> int:
+    if os.geteuid() != 0:
+        print("Root privileges are required. Run with sudo or as root.", file=sys.stderr)
+        return 1
     parser = argparse.ArgumentParser(description="Lint Pi-hole domain list files for overlaps and regex issues.")
     parser.add_argument("--verbose", action="store_true", help="Print more details.")
     parser.add_argument("--domains-dir", type=Path, default=DOMAINS_DIR,

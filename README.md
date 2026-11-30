@@ -15,7 +15,7 @@ We checked every entry in the RegEx and Exact lists against the adlists, and rem
 
 To get these changes, run `sudo python3 pi.py -a`. Entries you added yourself are never touched. The details for every change are in [docs/domain-notes-sources.md](docs/domain-notes-sources.md).
 
-`pihole_admin.py` moved into the `scripts` folder with the other scripts. Run it as `python3 scripts/pihole_admin.py`.
+`pihole_admin.py` moved into the `scripts` folder with the other scripts. Run it as `sudo python3 scripts/pihole_admin.py`.
 
 The [sources page](docs/domain-notes-sources.md) is easier to read: a contents list at the top, and one small table of evidence per entry.
 
@@ -102,6 +102,8 @@ For managing your Pi-hole remotely, consider using one of the following SSH clie
 - **[Termius](https://termius.com/)** - An SSH client for Android, iOS, and desktop systems.
 
 ### Requirements
+Run every Python script in this repository with `sudo` or from a root shell. This also applies to `--help` and the list linter.
+
 `pi.py`, `adlist.py` and `unbound.py` need only Python 3.9 or newer, which Pi-hole's supported systems already have. There is nothing to install with pip.
 
 ### Recursive DNS with unbound (optional)
@@ -205,12 +207,12 @@ Each package is loaded only when a command needs it, so `--help`, `--stats`,
 which options need which package.
 
 ```bash
-python3 scripts/pihole_admin.py --stats
-python3 scripts/pihole_admin.py --report
-python3 scripts/pihole_admin.py --help     # full list of commands
+sudo python3 scripts/pihole_admin.py --stats
+sudo python3 scripts/pihole_admin.py --report
+sudo python3 scripts/pihole_admin.py --help     # full list of commands
 ```
 
-`--check-updates` compares the installed Core, Web and FTL versions with the latest releases (Pi-hole v5.14 or newer). With sudo it also offers to run `pihole -up`, and afterwards checks that the new versions are installed.
+`--check-updates` compares the installed Core, Web and FTL versions with the latest releases (Pi-hole v5.14 or newer). When an update is available on a non-Docker installation, it offers to run `pihole -up` and then checks the installed versions.
 
 Exit codes: 0 done, 1 something failed, 2 bad option, 130 cancelled.
 
@@ -218,9 +220,9 @@ Exit codes: 0 done, 1 something failed, 2 bad option, 130 cancelled.
 If you edit any of the four `.sql` lists in `domains/`, run `scripts/lint_domain_lists.py` before you add them to Pi-hole or share them. You do not need it to install or update the published lists, and `pi.py` and `adlist.py` never run it. It only reads the lists; it changes nothing in your files or in Pi-hole.
 
 ```bash
-python3 scripts/lint_domain_lists.py                # run from the repository root
-python3 scripts/lint_domain_lists.py --verbose      # also list the intended exceptions
-python3 scripts/lint_domain_lists.py --check-tlds   # also check top-level domains against IANA's list (downloads it)
+sudo python3 scripts/lint_domain_lists.py                # run from the repository root
+sudo python3 scripts/lint_domain_lists.py --verbose      # also list the intended exceptions
+sudo python3 scripts/lint_domain_lists.py --check-tlds   # also check top-level domains against IANA's list (downloads it)
 ```
 
 Findings about an entry name its file and line number. The script sorts what it finds into three groups:

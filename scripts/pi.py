@@ -891,6 +891,8 @@ def flatten(groups: list[list[str]]) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    if os.geteuid() != 0:
+        raise AppError("Root privileges are required. Run with sudo or as root.")
     args = build_parser().parse_args(argv)
     if args.add is not None:
         return cmd_add(args, parse_kinds(flatten(args.add)))

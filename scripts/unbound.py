@@ -1269,8 +1269,6 @@ def supported(box: Box) -> str:
     """Exit 1 on anything this script cannot handle; nothing has been changed yet."""
     sysm = box.sysm
     name = check_debian(sysm)
-    if not sysm.is_root():
-        raise AppError("Run it with sudo: sudo python3 unbound.py")
     if not (sysm.which("systemctl") and sysm.path("/run/systemd/system").is_dir()):
         raise UnsupportedSystem(f"{name} is not running systemd, which this script needs. Nothing was changed.")
     if not sysm.which("pihole-FTL"):
@@ -1971,9 +1969,10 @@ def build_parser() -> Parser:
 
 
 def main(argv: list[str] | None = None, sysm: System | None = None) -> int:
-    args = build_parser().parse_args(argv)
     box = Box(sysm or System())
-    # The OS check comes before everything else, the menu included.
+    if not box.sysm.is_root():
+        raise AppError("Root privileges are required. Run with sudo or as root.")
+    args = build_parser().parse_args(argv)
     check_debian(box.sysm)
     if args.upstream is not None:
         parse_upstream_option(args.upstream)
