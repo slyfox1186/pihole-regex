@@ -1,7 +1,11 @@
 # Pi-hole® v6+ FTLDNS: Advanced Filter Collection
 - Maximize the efficiency of your Pi-hole setup with our extensive collection of Regular Expressions (RegEx) and Exact Match filters. Designed to block a broad range of domains effectively, our filters simplify your blocking strategy by minimizing the need for numerous individual entries. Additionally, this repository includes customizable Exact Match filters for precise domain blocking, tools to facilitate the easy management of Adlist Group entries, and a script that sets up unbound as Pi-hole's own recursive DNS resolver.
 
-## Last updated on 11.22.2026:
+## Last updated on 11.29.2026
+
+Added `chat.z.ai` to the exact allowlist for access to Z.ai chat.
+
+## Updated on 11.22.2026:
 We checked every entry in the RegEx and Exact lists against the adlists, and removed the ones the adlists already handle. Nothing new gets through, and your Pi-hole has a little less to load.
 
 - Removed 9 Exact blocks that the adlists already block: eight Samsung TV hosts under `samsungcloudsolution.com` (including `vdterms.samsungcloudsolution.com`) and LinkedIn's `snap.licdn.com`.

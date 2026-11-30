@@ -26,6 +26,7 @@ bufferapp.com -- Buffer - Social media management (redirects to buffer.com)
 bugmenot.com -- BugMeNot - Shared logins for sites that force sign-up
 cdn.samsungcloudsolution.com -- Samsung TV - System update check
 chat.signal.org -- Signal messenger host - Pi-hole users list it for Signal
+chat.z.ai -- Z.ai chat website
 check2.tsb.co.uk -- TSB Bank (UK) host - Pi-hole users list it for the TSB Mobile app; it CNAMEs to ThreatMetrix (online-metrix.net)
 chevrolet.com -- Chevrolet car maker's website
 client-rapi.recombee.us -- Recombee host - Maintainer labeled it for AdultTime

@@ -16,7 +16,7 @@ quote was confirmed on the live page that day. If a quote is no longer on a page
 - [How the evidence was gathered](#how-the-evidence-was-gathered)
 - [Change history](#change-history)
 - [Open questions](#open-questions)
-- [Exact allowlist: exact-whitelist.sql (282 entries)](#exact-allowlist-exact-whitelistsql-282-entries)
+- [Exact allowlist: exact-whitelist.sql (283 entries)](#exact-allowlist-exact-whitelistsql-283-entries)
 - [Exact blocklist: exact-blacklist.sql (20 entries)](#exact-blocklist-exact-blacklistsql-20-entries)
 - [RegEx allowlist: regex-whitelist.sql (83 entries)](#regex-allowlist-regex-whitelistsql-83-entries)
 - [RegEx blocklist: regex-blacklist.sql (27 entries)](#regex-blocklist-regex-blacklistsql-27-entries)
@@ -179,7 +179,7 @@ Entries whose purpose is still unverified, or that need a decision.
 | RegEx blocklist | `^[a-z0-9]+\.ssm[1-2]?\.internet\.sony\.tv$` | Sony TV hosts under ssm*.internet.sony.tv (the ssm hosts themselves stay reachable) | What the per-device subdomains do is unverified; Perflyst deliberately does not block the ssm hosts. |
 | RegEx blocklist | `(\.\|^)tvinteractive\.tv$` | tvinteractive.tv - Perflyst's Smart TV rules block it | Perflyst gives no description; the old note said Vizio Inscape viewing data. |
 
-## Exact allowlist: `exact-whitelist.sql` (282 entries)
+## Exact allowlist: `exact-whitelist.sql` (283 entries)
 
 ### `arc.msn.com`
 
@@ -1131,6 +1131,14 @@ Sonarr TV download manager host - Pi-hole users list it for Sonarr
 | Shows | Evidence | Source |
 | --- | --- | --- |
 | Context | Pi-hole forum lists it under Sonarr: the page lists `skyhook.sonarr.tv` under the heading "Sonarr" | [discourse.pi-hole.net](https://discourse.pi-hole.net/raw/212) |
+
+### `chat.z.ai`
+
+Z.ai chat website
+
+| Shows | Evidence | Source |
+| --- | --- | --- |
+| What it does | Z.ai links to this host to try GLM in a browser. | [Z.ai GLM README](https://github.com/zai-org/GLM-4.5#readme) |
 
 ### `chat.signal.org`
 
