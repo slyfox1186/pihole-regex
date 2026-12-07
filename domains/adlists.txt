@@ -6,18 +6,19 @@
 ##
 ##  Updated: 11.21.26
 ##
-##  Added: HaGeZi Multi PRO        -  github.com/hagezi/dns-blocklists
-##  Removed: Blocklist Project     -  its repository is archived and its lists have not changed since 07.20.26
-##  Added: HaGeZi Add-On Lists     -  DynDNS and Encrypted DNS (DoH) Bypass
-##  Removed: HaGeZi DGA 30, Gambling, URL Shortener and Referral (11.21.26) - see the README
-##  Removed: HaGeZi native LG webOS, Roku and TikTok (11.21.26) - HaGeZi Multi PRO already includes them
-##  Removed: Perflyst Fire TV, Android tracking and Session Replay (11.21.26) - last updated in 2023 or earlier
-##  Added: Perflyst              -  github.com/Perflyst/PiHoleBlocklist
-##  Added: HaGeZi Trackers + TIF   -  github.com/hagezi/dns-blocklists
-##  Note:  Firebog lists organized into Suspicious / Advertising / Tracking / Malicious categories.
-##  Note:  Firebog lists follow the ticked lists on firebog.net as of 11.21.26, except the retired URLhaus hostfile
-##         and FadeMind UncheckyAds (HaGeZi Multi PRO already includes its domains).
-##  Note:  URLhaus now comes from the malware-filter mirror; abuse.ch retired its keyless hostfile in Oct 2026.
+##  Changes, newest first:
+##  11.21.26  Removed: Perflyst Fire TV, Android tracking and Session Replay (not updated since 2023 or earlier)
+##  11.21.26  Removed: HaGeZi native LG webOS, Roku and TikTok, and FadeMind UncheckyAds (Multi PRO has their domains)
+##  11.21.26  Removed: HaGeZi DGA 30, Gambling, URL Shortener and Referral (too heavy for a default set; see README)
+##  11.14.26  Added:   HaGeZi add-on lists; Dynamic DNS and Encrypted DNS (DoH) Bypass remain
+##  11.13.26  Removed: Blocklist Project (repository archived, lists unchanged since 07.20.26)
+##  11.12.26  Added:   HaGeZi Multi PRO
+##  06.22.26  Added:   HaGeZi Threat Intelligence Feeds (TIF)
+##  06.22.26  Added:   HaGeZi native tracker lists; Amazon and Samsung remain
+##  01.02.24  Added:   Perflyst lists; Smart TV remains
+##
+##  Note:  Firebog lists follow the ticked lists on firebog.net as of 11.21.26, except the URLhaus hostfile, which
+##         abuse.ch retired in Oct 2026. URLhaus now comes from the malware-filter mirror.
 ##  Note:  Each list has a one-line description above it; sources are in docs/domain-notes-sources.md.
 ##
 ###############################################################################################################
@@ -80,7 +81,7 @@ https://raw.githubusercontent.com/Spam404/lists/master/main-blacklist.txt
 # Fabrice Prigent's cryptojacking list (parsed by Firebog)
 https://v.firebog.net/hosts/Prigent-Crypto.txt
 
-# HaGeZi Multi PRO (ads, trackers, telemetry, phishing, malware, scams) - github.com/hagezi/dns-blocklists
+# HaGeZi Multi PRO - github.com/hagezi/dns-blocklists
 # HaGeZi Multi PRO - Ads, trackers, telemetry, phishing, malware and scams
 https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.txt
 
