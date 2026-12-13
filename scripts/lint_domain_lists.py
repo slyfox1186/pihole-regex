@@ -16,6 +16,10 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
+MIN_PYTHON = (3, 11)
+if sys.version_info < MIN_PYTHON:
+    raise SystemExit(f"Python {MIN_PYTHON[0]}.{MIN_PYTHON[1]} or newer is required.")
+
 DOMAINS_DIR = Path(__file__).resolve().parent.parent / "domains"
 LIST_NAMES = {
     "exact_whitelist": "exact-whitelist.sql",

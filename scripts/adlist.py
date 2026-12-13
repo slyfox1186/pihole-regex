@@ -4,7 +4,7 @@ Install, remove, enable and disable the SlyFox1186 adlists in a local Pi-hole.
 
 Uses only the Python standard library because it is started with
 `sudo python3 adlist.py`, and sudo selects the system Python, which has no
-third-party packages. Supports Python 3.9+ and Pi-hole v5 and v6 databases.
+third-party packages. Supports Python 3.11+ and Pi-hole v5 and v6 databases.
 """
 
 from __future__ import annotations
@@ -22,6 +22,10 @@ from dataclasses import dataclass
 from http.client import HTTPException
 from pathlib import Path
 from typing import NoReturn
+
+MIN_PYTHON = (3, 11)
+if sys.version_info < MIN_PYTHON:
+    raise SystemExit(f"Python {MIN_PYTHON[0]}.{MIN_PYTHON[1]} or newer is required.")
 
 VERSION = "2.0.0"
 DEFAULT_DB = "/etc/pihole/gravity.db"

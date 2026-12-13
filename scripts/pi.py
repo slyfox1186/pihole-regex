@@ -4,12 +4,13 @@ Add, remove, browse, search and back up the SlyFox1186 domain lists in Pi-hole.
 
 Uses only the Python standard library because it is started with
 `sudo python3 pi.py`, and sudo selects the system Python, which has no
-third-party packages. Supports Python 3.9+ and Pi-hole v5 and v6 databases.
+third-party packages. Supports Python 3.11+ and Pi-hole v5 and v6 databases.
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import os
 import re
 import shutil
@@ -21,10 +22,13 @@ from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
 from http.client import HTTPException
 from pathlib import Path
 from typing import NoReturn
+
+MIN_PYTHON = (3, 11)
+if sys.version_info < MIN_PYTHON:
+    raise SystemExit(f"Python {MIN_PYTHON[0]}.{MIN_PYTHON[1]} or newer is required.")
 
 VERSION = "3.0.0"
 DEFAULT_DB = "/etc/pihole/gravity.db"
@@ -198,7 +202,7 @@ def format_date(value: object) -> str:
     if value in (None, ""):
         return "-"
     try:
-        return datetime.fromtimestamp(int(str(value)), tz=timezone.utc).astimezone().strftime("%Y-%m-%d")
+        return dt.datetime.fromtimestamp(int(str(value)), tz=dt.UTC).astimezone().strftime("%Y-%m-%d")
     except (ValueError, OSError, OverflowError):
         return str(value)[:10]
 
@@ -608,7 +612,7 @@ def cmd_stats(args: argparse.Namespace) -> int:
 
 
 def stamp() -> str:
-    return datetime.now(timezone.utc).astimezone().strftime("%Y%m%d-%H%M%S")
+    return dt.datetime.now(dt.UTC).astimezone().strftime("%Y%m%d-%H%M%S")
 
 
 def give_to_sudo_user(path: Path) -> None:

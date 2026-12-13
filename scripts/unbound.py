@@ -9,7 +9,7 @@ is only moved onto or off unbound after a check proves the new path resolves nam
 
 Uses only the Python standard library because it is started with
 `sudo python3 unbound.py`, and sudo selects the system Python, which has no third-party
-packages. Supports Python 3.9+, Debian-based systems with systemd, and Pi-hole v6.
+packages. Supports Python 3.11+, Debian-based systems with systemd, and Pi-hole v6.
 """
 
 from __future__ import annotations
@@ -33,6 +33,10 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NoReturn
+
+MIN_PYTHON = (3, 11)
+if sys.version_info < MIN_PYTHON:
+    raise SystemExit(f"Python {MIN_PYTHON[0]}.{MIN_PYTHON[1]} or newer is required.")
 
 VERSION = "1.0.0"
 REPO_URL = "https://github.com/slyfox1186/pihole-regex"

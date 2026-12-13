@@ -1,4 +1,4 @@
-# Python packages for scripts/pihole_admin.py
+# Python 3.11+ packages for scripts/pihole_admin.py
 # ===========================================
 #
 # Only scripts/pihole_admin.py requires these packages to work.

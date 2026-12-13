@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import logging
 import os
 import re
@@ -18,9 +19,12 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import closing
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NoReturn
+
+MIN_PYTHON = (3, 11)
+if sys.version_info < MIN_PYTHON:
+    raise SystemExit(f"Python {MIN_PYTHON[0]}.{MIN_PYTHON[1]} or newer is required.")
 
 if TYPE_CHECKING:  # Imported only for type hints; pandas stays an optional runtime dep.
     import pandas as pd
@@ -410,7 +414,7 @@ Changes Made:
         dbs = [self.gravity_db_pool.db_path, self.query_db_pool.db_path]
         for db in dbs:
             db_name = os.path.basename(db)
-            timestamp = datetime.now().astimezone().strftime('%Y%m%d_%H%M%S')
+            timestamp = dt.datetime.now().astimezone().strftime('%Y%m%d_%H%M%S')
             backup_file = os.path.join(backup_path, f"{db_name}_backup_{timestamp}.db")
 
             try:
@@ -436,7 +440,7 @@ Changes Made:
     def get_statistics(self) -> dict[str, Any]:
         self.logger.info("Fetching database statistics...")
         stats = {}
-        stats['stats_generated_at'] = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S")
+        stats['stats_generated_at'] = dt.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S")
 
         try:
             with self._get_connection(self.gravity_db_pool.db_path) as conn:
@@ -473,7 +477,7 @@ Changes Made:
                 result = cursor.fetchone()
                 if result:
                     try:
-                        last_updated = datetime.fromtimestamp(int(result[0]), tz=timezone.utc).astimezone()
+                        last_updated = dt.datetime.fromtimestamp(int(result[0]), tz=dt.UTC).astimezone()
                         stats['last_gravity_update'] = last_updated.strftime("%m-%d-%Y %I:%M:%S %p")
                     except (TypeError, ValueError, OverflowError, OSError):
                         stats['last_gravity_update'] = "Invalid timestamp"
@@ -508,7 +512,7 @@ Changes Made:
         try:
             with self._get_connection(self.query_db_pool.db_path) as conn:
                 cursor = conn.cursor()
-                cutoff_timestamp = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
+                cutoff_timestamp = int((dt.datetime.now(dt.UTC) - dt.timedelta(days=days)).timestamp())
 
                 cursor.execute("SELECT COUNT(*) FROM query_storage WHERE timestamp < ?", (cutoff_timestamp,))
                 queries_to_delete = cursor.fetchone()[0] or 0
@@ -759,7 +763,7 @@ Changes Made:
             return
         try:
             versions = read_versions(VERSIONS_FILE)
-            checked = datetime.fromtimestamp(os.path.getmtime(VERSIONS_FILE)).astimezone()
+            checked = dt.datetime.fromtimestamp(os.path.getmtime(VERSIONS_FILE)).astimezone()
         except OSError as e:
             self.logger.error(f"Could not read Pi-hole's versions: {e}. Pi-hole v5.14 or newer keeps them there.")
             return
