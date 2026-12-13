@@ -1,5 +1,3 @@
 # Contributing to Pi-hole RegEx
 
-:+1: First off, thanks for taking the time to contribute! :+1:
-
-* [Feedback / Report Bugs](https://github.com/slyfox1186/pihole-regex/issues/new)
+[Report a bug](https://github.com/slyfox1186/pihole-regex/issues/new) with your Pi-hole version, the affected hostname or command, and what happened. Remove client addresses and private data from logs before posting.

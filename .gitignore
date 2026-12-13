@@ -1,2 +1,36 @@
+# Local notes, reference copy and private tools
+/JEFF_START_HERE.md
+/docs/unbound.md
 /update_pihole.py
 /tests/
+
+# Pi-hole backups, SQLite sidecars and generated reports
+/backups/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db.bak
+*teleporter*.zip
+*teleporter*.tar.gz
+duplicate-domains.txt
+pihole_domain_stats.png
+pihole_query_trends.png
+*.log
+*.log.*
+
+# Local settings and Python artifacts
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+.venv/

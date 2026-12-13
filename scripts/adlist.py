@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Install, remove, enable and disable the SlyFox1186 adlists in a local Pi-hole.
+"""
+Install, remove, enable and disable the SlyFox1186 adlists in a local Pi-hole.
 
 Uses only the Python standard library because it is started with
 `sudo python3 adlist.py`, and sudo selects the system Python, which has no
@@ -14,11 +15,11 @@ import shutil
 import sqlite3
 import subprocess
 import sys
-import urllib.error
 import urllib.request
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from http.client import HTTPException
 from pathlib import Path
 from typing import NoReturn
 
@@ -141,11 +142,11 @@ class Entry:
 
 
 def fetch_source(url: str) -> list[str]:
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    request = urllib.request.Request(url, headers={"User-Agent": os.environ.get("USER_AGENT") or USER_AGENT})
     try:
         with urllib.request.urlopen(request, timeout=HTTP_TIMEOUT) as response:
-            text = response.read().decode("utf-8", "replace")
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            text = response.read().decode("utf-8-sig")
+    except (OSError, HTTPException, UnicodeDecodeError) as exc:
         reason = getattr(exc, "reason", exc)
         raise AppError(f"Could not download the adlist source {url}: {reason}") from exc
 
@@ -156,8 +157,8 @@ def fetch_source(url: str) -> list[str]:
         if not line or line.startswith("#"):
             continue
         if not line.startswith(("https://", "http://")) or any(ch.isspace() for ch in line):
-            warn(f"Ignoring line {line_no} of the adlist source because it is not a URL: {line}")
-            continue
+            # Sync treats every missing address as retired.
+            raise AppError(f"Invalid adlist URL on line {line_no} of {url}: {line}")
         if line not in seen:
             seen.add(line)
             urls.append(line)
@@ -179,19 +180,25 @@ class PiholeDB:
         mode = "rw" if write else "ro"
         self.conn = sqlite3.connect(f"{db.resolve().as_uri()}?mode={mode}", uri=True,
                                     timeout=DB_TIMEOUT, isolation_level=None)
-        columns = {row[1] for row in self.conn.execute("PRAGMA table_info(adlist)")}
+        try:
+            columns = {row[1] for row in self.conn.execute("PRAGMA table_info(adlist)")}
+        except sqlite3.DatabaseError:
+            self.conn.close()
+            raise
         if "address" not in columns:
+            self.conn.close()
             raise AppError(f"{db} is not a Pi-hole gravity database (it has no adlist table).")
         # Pi-hole v6 also stores allowlists in this table (type 1); v5 has no type column.
-        self._blocklists_only = "AND type = 0" if "type" in columns else ""
+        self.typed_lists = "type" in columns
         self._domains = "number" if "number" in columns else "0"
 
     def close(self) -> None:
         self.conn.close()
 
     def rows(self) -> list[Row]:
-        query = (f"SELECT id, address, enabled, COALESCE(comment, '') LIKE '{TAG}%', "
-                 f"{self._domains} FROM adlist WHERE 1 {self._blocklists_only} ORDER BY id")
+        blocklists_only = "AND type = 0" if self.typed_lists else ""
+        query = (f"SELECT id, address, enabled, COALESCE(comment, '') GLOB '{TAG}*', "
+                 f"{self._domains} FROM adlist WHERE 1 {blocklists_only} ORDER BY id")
         return [Row(int(i), str(a), bool(e), bool(m), int(n or 0))
                 for i, a, e, m, n in self.conn.execute(query)]
 
@@ -202,10 +209,11 @@ class PiholeDB:
         self.conn.execute("BEGIN IMMEDIATE")
         try:
             yield
+            self.conn.execute("COMMIT")
         except BaseException:
-            self.conn.execute("ROLLBACK")
+            if self.conn.in_transaction:
+                self.conn.execute("ROLLBACK")
             raise
-        self.conn.execute("COMMIT")
 
     def add(self, addresses: list[str]) -> None:
         self.conn.executemany(
@@ -215,17 +223,19 @@ class PiholeDB:
 
     def remove(self, ids: list[int]) -> None:
         # Pi-hole's tr_adlist_delete trigger removes the matching adlist_by_group rows.
-        self.conn.executemany(f"DELETE FROM adlist WHERE id = ? AND comment LIKE '{TAG}%'",
+        self.conn.executemany(f"DELETE FROM adlist WHERE id = ? AND comment GLOB '{TAG}*'",
                               [(i,) for i in ids])
 
     def set_enabled(self, ids: list[int], enabled: bool) -> None:
-        self.conn.executemany(f"UPDATE adlist SET enabled = ? WHERE id = ? AND comment LIKE '{TAG}%'",
+        self.conn.executemany(f"UPDATE adlist SET enabled = ? WHERE id = ? AND comment GLOB '{TAG}*'",
                               [(int(enabled), i) for i in ids])
 
 
 class Catalog:
-    """Source lists numbered 1..N in source order, then this script's installed
-    lists that the source no longer has. The numbers are what --list prints."""
+    """
+    Source lists numbered 1..N in source order, then this script's installed
+    lists that the source no longer has. The numbers are what --list prints.
+    """
 
     def __init__(self, source: list[str] | None, rows: list[Row]) -> None:
         self.online = source is not None
@@ -242,7 +252,8 @@ class Catalog:
         self._by_address = {entry.address: entry for entry in self.entries}
 
     def resolve(self, items: list[str], *, changing_rows: bool = True) -> list[Entry]:
-        """Map all, numbers and URLs to entries, refusing requests with bad items.
+        """
+        Map all, numbers and URLs to entries, refusing requests with bad items.
 
         changing_rows is False for --add, where a list the user already added by
         hand simply counts as installed instead of being refused.
@@ -259,7 +270,12 @@ class Catalog:
                     problems.append(f"{item}: list numbers need the adlist source, which could not be "
                                     "downloaded. Use the adlist URL instead.")
                     continue
-                entry = self._by_number.get(int(item))
+                try:
+                    number = int(item)
+                except ValueError:
+                    problems.append("Invalid adlist number. Use a number from --list.")
+                    continue
+                entry = self._by_number.get(number)
                 if entry is None:
                     problems.append(f"{item}: there is no list with that number (run --list).")
                     continue
@@ -311,6 +327,11 @@ class Plan:
 
 def apply(db: PiholeDB, plan: Plan) -> None:
     with db.transaction():
+        # An ID may have been reassigned or converted to an allowlist since the preview.
+        current = {row.id: row for row in db.rows()}
+        for entry in plan.remove + plan.enable + plan.disable:
+            if entry.row is None or current.get(entry.row.id) != entry.row:
+                raise AppError("An adlist changed since the preview. Nothing was saved. Run again.")
         if plan.add:
             db.add([e.address for e in plan.add])
         if plan.remove:
@@ -321,7 +342,7 @@ def apply(db: PiholeDB, plan: Plan) -> None:
             db.set_enabled([e.row.id for e in plan.disable if e.row], False)
 
 
-def update_gravity(args: argparse.Namespace) -> int:
+def update_gravity(args: argparse.Namespace, *, typed_lists: bool) -> int:
     if args.no_gravity:
         info(f"\nPi-hole keeps using the old lists until you run {C.bold}sudo pihole -g{C.reset}.")
         return EXIT_OK
@@ -336,12 +357,18 @@ def update_gravity(args: argparse.Namespace) -> int:
         if result.returncode != 0:
             error(f"pihole -g failed with exit code {result.returncode}. Check its output above.")
             return EXIT_ERROR
-        # gravity.sh rebuilds the database but does not tell FTL to load it.
-        subprocess.run([pihole, "reloadlists"], check=False, stdout=subprocess.DEVNULL)
+        # Pi-hole v5 gravity.sh handles its own restartdns reload.
+        if not typed_lists:
+            success("Gravity updated.")
+            return EXIT_OK
+        result = subprocess.run([pihole, "reloadlists"], check=False, stdout=subprocess.DEVNULL)
+        if result.returncode != 0:
+            error(f"Gravity updated, but pihole reloadlists failed with exit code {result.returncode}.")
+            return EXIT_ERROR
     except OSError as exc:
         error(f"Could not run {pihole}: {exc}. Run 'sudo pihole -g' yourself.")
         return EXIT_ERROR
-    success("Gravity updated. Pi-hole is using the new lists.")
+    success("Gravity updated. Requested a list reload.")
     return EXIT_OK
 
 
@@ -353,32 +380,30 @@ def split_items(values: list[list[str]]) -> list[str]:
     """Default omitted items to all; preserve explicit selections and reject empty ones."""
     if not any(values):
         return ["all"]
-    items: list[str] = []
-    for group in values:
-        for value in group:
-            for item in value.replace(",", " ").split():
-                if item.lower() == "all":
-                    item = "all"
-                if item not in items:
-                    items.append(item)
+    items = [item for group in values for value in group for item in value.replace(",", " ").split()]
     if not items:
         raise AppError("No adlist numbers or URLs were given.")
-    if "all" in items and len(items) > 1:
-        raise AppError("Use all by itself, or give specific adlist numbers or URLs.")
-    return items
+    if any(item.lower() == "all" for item in items):
+        if len(items) != 1:
+            raise AppError("Use all by itself, or give specific adlist numbers or URLs.")
+        return ["all"]
+    return list(dict.fromkeys(items))
 
 
 def load(args: argparse.Namespace, *, write: bool, need_source: bool) -> tuple[PiholeDB, Catalog]:
     db = PiholeDB(args.database, write=write and not args.dry_run)
     try:
-        source = fetch_source(SOURCE_URL)
-    except AppError as exc:
-        if need_source:
-            db.close()
-            raise
-        warn(f"{exc}\n         Only lists already installed are shown, and numbers cannot be used.")
-        source = None
-    return db, Catalog(source, db.rows())
+        try:
+            source = fetch_source(SOURCE_URL)
+        except AppError as exc:
+            if need_source:
+                raise
+            warn(f"{exc}\n         Only lists already installed are shown, and numbers cannot be used.")
+            source = None
+        return db, Catalog(source, db.rows())
+    except BaseException:
+        db.close()
+        raise
 
 
 def cmd_list(args: argparse.Namespace) -> int:
@@ -398,15 +423,16 @@ def cmd_list(args: argparse.Namespace) -> int:
     for entry in catalog.entries:
         if entry.row is None:
             status, color, domains = "not installed", C.dim, "-"
-        elif not entry.in_source:
+        elif catalog.online and not entry.in_source:
             status, color, domains = "retired", C.magenta, f"{entry.row.domains:,}"
         else:
             status = "enabled" if entry.row.enabled else "disabled"
             color = C.green if entry.row.enabled else C.yellow
             domains = f"{entry.row.domains:,}"
-        print(f"  {entry.number:>3}  {color}{status:<{status_width}}{C.reset} {domains:>10}  "
+        number = str(entry.number) if catalog.online else "-"
+        print(f"  {number:>3}  {color}{status:<{status_width}}{C.reset} {domains:>10}  "
               f"{fit(entry.address, width)}")
-    if any(not e.in_source for e in catalog.entries):
+    if catalog.online and any(not e.in_source for e in catalog.entries):
         info(f"\n{C.magenta}retired{C.reset}: no longer in the repository; the next plain run removes it.")
     info("\nDomain counts are from Pi-hole's last gravity update. "
          "Numbers can change when the repository changes, so scripts should use URLs.")
@@ -427,7 +453,7 @@ def run_plan(args: argparse.Namespace, db: PiholeDB, plan: Plan, *, ask: str | N
             return EXIT_OK
         try:
             apply(db, plan)
-        except sqlite3.OperationalError as exc:
+        except sqlite3.DatabaseError as exc:
             if "locked" in str(exc) or "busy" in str(exc):
                 raise AppError("Pi-hole's database stayed busy for "
                                f"{DB_TIMEOUT} seconds (gravity may be running). Try again shortly.") from exc
@@ -437,7 +463,7 @@ def run_plan(args: argparse.Namespace, db: PiholeDB, plan: Plan, *, ask: str | N
     counts = [f"{n} {verb}" for n, verb in ((len(plan.add), "added"), (len(plan.remove), "removed"),
                                             (len(plan.enable), "enabled"), (len(plan.disable), "disabled")) if n]
     success(f"\nSaved: {', '.join(counts)}.")
-    return update_gravity(args)
+    return update_gravity(args, typed_lists=db.typed_lists)
 
 
 def cmd_sync(args: argparse.Namespace) -> int:
@@ -644,9 +670,9 @@ def main(argv: list[str] | None = None) -> int:
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except AppError as exc:
+    except (AppError, sqlite3.DatabaseError) as exc:
         error(str(exc))
         sys.exit(EXIT_ERROR)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, EOFError):
         print(f"\n{C.yellow}Cancelled.{C.reset} Nothing more was changed.", file=sys.stderr)
         sys.exit(EXIT_CANCELLED)

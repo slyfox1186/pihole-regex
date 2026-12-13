@@ -19,14 +19,15 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, NoReturn
 
 if TYPE_CHECKING:  # Imported only for type hints; pandas stays an optional runtime dep.
     import pandas as pd
 
-# Pi-hole FTL "status" codes that represent a blocked answer (gravity, regex,
-# denied, special-domain, etc.). Centralized so every query stays consistent.
-BLOCKED_STATUS_CODES = (1, 4, 5, 6, 7, 8, 9, 10, 11)
+# FTL's src/enums.h defines the codes. src/datastructure.c treats every
+# status outside is_blocked() as permitted, including retries and stale cache.
+BLOCKED_STATUS_CODES = (1, 4, 5, 6, 7, 8, 9, 10, 11, 15, 16, 18)
 BLOCKED_STATUS_IN = ", ".join(str(code) for code in BLOCKED_STATUS_CODES)
 
 # Every third-party package (tabulate, matplotlib, pandas, seaborn,
@@ -131,7 +132,8 @@ def read_domainlist(conn: sqlite3.Connection) -> list[ListEntry]:
 
 
 def plan_duplicates(entries: list[ListEntry]) -> DuplicatePlan:
-    """Find exact-list entries that only differ in letter case, and the copies to remove.
+    """
+    Find exact-list entries that only differ in letter case, and the copies to remove.
 
     Pi-hole FTL lowercases exact domains when they are added and compares them byte for byte
     with the query name, which it lowercases (ASCII A-Z only). An exact entry with a capital
@@ -219,7 +221,7 @@ class Component:
             if installed is None or latest is None:
                 return UNKNOWN
             return UPDATE_AVAILABLE if installed < latest else UP_TO_DATE
-        if self.installed_hash == "" or self.latest_hash == "":
+        if not self.branch or not self.installed_hash or not self.latest_hash:
             return UNKNOWN
         return UP_TO_DATE if same_commit(self.installed_hash, self.latest_hash) else UPDATE_AVAILABLE
 
@@ -235,13 +237,15 @@ class Component:
 
     def has_reached(self, target: Component) -> bool:
         """True when this component now runs what `target` offered before the update."""
+        if self.branch != target.branch:
+            return False
         if target.on_release:
             now, wanted = version_key(self.installed), version_key(target.latest)
             return now is not None and wanted is not None and now >= wanted
         # A branch can gain commits while the update runs, so the commit Pi-hole now names as
         # the latest counts as well as the one offered.
-        return self.branch == target.branch and (same_commit(self.installed_hash, target.latest_hash)
-                                                 or same_commit(self.installed_hash, self.latest_hash))
+        return (same_commit(self.installed_hash, target.latest_hash)
+                or same_commit(self.installed_hash, self.latest_hash))
 
 
 def read_versions(path: str) -> dict[str, str]:
@@ -271,12 +275,14 @@ def components_from(versions: dict[str, str]) -> list[Component]:
 class DatabaseConnectionPool:
     def __init__(self, db_path: str, max_connections: int = 5):
         self.db_path = db_path
+        # A missing Pi-hole database must never become a new, empty backup source.
+        self.uri = f"{Path(db_path).absolute().as_uri()}?mode=rw"
         self.max_connections = max_connections
         self.connections = []
 
     def get_connection(self) -> sqlite3.Connection:
         if len(self.connections) < self.max_connections:
-            conn = sqlite3.connect(self.db_path, check_same_thread=False)
+            conn = sqlite3.connect(self.uri, uri=True, check_same_thread=False)
             self.connections.append(conn)
             return conn
         else:
@@ -409,8 +415,15 @@ Changes Made:
 
             try:
                 start_time = time.time()
-                with self._get_connection(db) as conn, closing(sqlite3.connect(backup_file)) as backup:
-                    conn.backup(backup)
+                with self._get_connection(db) as conn:
+                    # Query history is private. Never replace a backup made in the same second.
+                    os.close(os.open(backup_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
+                    try:
+                        with closing(sqlite3.connect(backup_file)) as backup:
+                            conn.backup(backup)
+                    except (sqlite3.Error, OSError, KeyboardInterrupt):
+                        os.unlink(backup_file)
+                        raise
                 backup_time = time.time() - start_time
                 backup_size = os.path.getsize(backup_file) / (1024 * 1024)  # Size in MB
                 self.logger.info(f"Database {db_name} backup completed in {backup_time:.2f} seconds")
@@ -434,7 +447,7 @@ Changes Made:
                         cursor.execute(query)
                         result = cursor.fetchone()
                         return int(result[0]) if result and result[0] is not None else default
-                    except sqlite3.OperationalError as e:
+                    except (sqlite3.OperationalError, ValueError, OverflowError) as e:
                         self.logger.error(f"Query failed: {query}. Error: {e}")
                         return default
 
@@ -447,13 +460,14 @@ Changes Made:
                     "SELECT COUNT(*) FROM domainlist WHERE type = 2 AND enabled = 1")
                 stats['regex_blacklist'] = safe_execute(
                     "SELECT COUNT(*) FROM domainlist WHERE type = 3 AND enabled = 1")
-                stats['total_adlists'] = safe_execute("SELECT COUNT(*) FROM adlist WHERE enabled = 1")
+                # v6 stores subscribed allowlists alongside the blocklists managed by adlist.py.
+                columns = {row[1] for row in cursor.execute("PRAGMA table_info(adlist)")}
+                enabled = "enabled = 1 AND type = 0" if "type" in columns else "enabled = 1"
+                stats['total_adlists'] = safe_execute(f"SELECT COUNT(*) FROM adlist WHERE {enabled}")
                 stats['adlist_urls'] = safe_execute(
-                    "SELECT COUNT(DISTINCT address) FROM adlist WHERE enabled = 1")
+                    f"SELECT COUNT(DISTINCT address) FROM adlist WHERE {enabled}")
 
-                cursor.execute("SELECT value FROM info WHERE property = 'gravity_count'")
-                result = cursor.fetchone()
-                stats['gravity_count'] = int(result[0]) if result else 0
+                stats['gravity_count'] = safe_execute("SELECT value FROM info WHERE property = 'gravity_count'")
 
                 cursor.execute("SELECT value FROM info WHERE property = 'updated'")
                 result = cursor.fetchone()
@@ -461,7 +475,7 @@ Changes Made:
                     try:
                         last_updated = datetime.fromtimestamp(int(result[0]), tz=timezone.utc).astimezone()
                         stats['last_gravity_update'] = last_updated.strftime("%m-%d-%Y %I:%M:%S %p")
-                    except (ValueError, OverflowError, OSError):
+                    except (TypeError, ValueError, OverflowError, OSError):
                         stats['last_gravity_update'] = "Invalid timestamp"
                 else:
                     stats['last_gravity_update'] = "Unknown"
@@ -476,9 +490,9 @@ Changes Made:
                 stats['blocked_queries'] = int(
                     cursor.execute(f"SELECT COUNT(*) FROM queries WHERE status IN ({BLOCKED_STATUS_IN})").fetchone()[0] or 0)
                 stats['forwarded_queries'] = int(
-                    cursor.execute("SELECT COUNT(*) FROM queries WHERE status = 2").fetchone()[0] or 0)
+                    cursor.execute("SELECT COUNT(*) FROM queries WHERE status IN (2, 12, 13)").fetchone()[0] or 0)
                 stats['cached_queries'] = int(
-                    cursor.execute("SELECT COUNT(*) FROM queries WHERE status = 3").fetchone()[0] or 0)
+                    cursor.execute("SELECT COUNT(*) FROM queries WHERE status IN (3, 17)").fetchone()[0] or 0)
 
                 if stats['total_queries'] > 0:
                     stats['blocking_percentage'] = (stats['blocked_queries'] / stats['total_queries']) * 100
@@ -487,7 +501,6 @@ Changes Made:
         except sqlite3.Error as e:
             self.logger.error(f"Error fetching query statistics: {e}")
 
-        self.logger.info("Statistics fetched successfully.")
         return stats
 
     def clean_old_data(self, days: int = 30) -> None:
@@ -505,6 +518,8 @@ Changes Made:
 
             self.logger.info(f"Deleted {queries_to_delete} old queries.")
             self.logger.info("Old data cleaned successfully.")
+        except OverflowError:
+            self.logger.error("The retention period exceeds the supported date range.")
         except sqlite3.Error as e:
             self.logger.error(f"Error cleaning old data: {e}")
 
@@ -513,10 +528,10 @@ Changes Made:
         self.logger.info(f"Adding domains to {list_name}...")
         added_count = 0
         try:
+            additions = self.normalized_additions(domains)
             with self._get_connection(self.gravity_db_pool.db_path) as conn:
                 cursor = conn.cursor()
-                for domain in domains:
-                    normalized_domain = self.normalize_domain(domain)
+                for normalized_domain in additions:
                     cursor.execute(
                         "INSERT OR IGNORE INTO domainlist (type, domain, enabled, date_added) VALUES (?, ?, 1, strftime('%s', 'now'))",
                         (list_type, normalized_domain)
@@ -525,7 +540,7 @@ Changes Made:
                         added_count += 1
                 conn.commit()
             self.logger.info(f"{added_count} domains added to {list_name} successfully.")
-        except sqlite3.Error as e:
+        except (sqlite3.Error, ValueError) as e:
             self.logger.error(f"Error adding domains to {list_name}: {e}")
 
     def remove_domains_from_list(self, domains: list[str], list_type: int) -> None:
@@ -574,22 +589,21 @@ Changes Made:
             self.logger.error(f"Could not run 'pihole -g': {e}")
 
     def analyze_top_domains(self, limit: int = 10, blocked: bool = True) -> list[dict[str, Any]]:
-        status_codes = BLOCKED_STATUS_CODES if blocked else (2, 3)
+        operator = "IN" if blocked else "NOT IN"
         status_label = 'blocked' if blocked else 'allowed'
         self.logger.info(f"Analyzing top {limit} {status_label} domains...")
 
         try:
             with self._get_connection(self.query_db_pool.db_path) as conn:
                 cursor = conn.cursor()
-                placeholders = ','.join(['?'] * len(status_codes))
                 cursor.execute(f"""
                     SELECT domain, COUNT(*) as count
                     FROM queries
-                    WHERE status IN ({placeholders})
+                    WHERE status {operator} ({BLOCKED_STATUS_IN})
                     GROUP BY domain
                     ORDER BY count DESC
                     LIMIT ?
-                """, (*status_codes, limit))
+                """, (limit,))
                 results = [{"domain": row[0], "count": row[1]} for row in cursor.fetchall()]
             self.logger.info(f"Top {status_label} domains analysis completed.")
             return results
@@ -658,7 +672,7 @@ Changes Made:
             return []
 
     def generate_report(self) -> str:
-        self.logger.info("Generating comprehensive report...")
+        self.logger.info("Generating database report...")
 
         stats = self.get_statistics()
         top_blocked_domains = self.analyze_top_domains(10, blocked=True)
@@ -673,8 +687,8 @@ Changes Made:
         report.append(f"Blacklisted domains: {stats.get('blacklisted_domains', 0):,}")
         report.append(f"Regex whitelist entries: {stats.get('regex_whitelist', 0):,}")
         report.append(f"Regex blacklist entries: {stats.get('regex_blacklist', 0):,}")
-        report.append(f"Total enabled adlists: {stats.get('total_adlists', 0):,}")
-        report.append(f"Unique adlist URLs: {stats.get('adlist_urls', 0):,}")
+        report.append(f"Enabled blocklist subscriptions: {stats.get('total_adlists', 0):,}")
+        report.append(f"Unique blocklist URLs: {stats.get('adlist_urls', 0):,}")
         report.append(f"Gravity count: {stats.get('gravity_count', 0):,}")
         report.append(f"Last gravity update: {stats.get('last_gravity_update', 'Unknown')}")
         report.append(f"Total queries: {stats.get('total_queries', 0):,}")
@@ -693,7 +707,7 @@ Changes Made:
 
         self.generate_charts(top_blocked_domains, top_allowed_domains)
 
-        self.logger.info("Comprehensive report generated.")
+        self.logger.info("Database report generated.")
         return report_str
 
     def generate_charts(self, top_blocked_domains: list[dict[str, Any]],
@@ -857,7 +871,7 @@ Changes Made:
     def find_duplicates(self) -> DuplicatePlan | None:
         self.logger.info("Searching for duplicate entries...")
         try:
-            with closing(sqlite3.connect(self.gravity_db_pool.db_path, isolation_level=None, timeout=30)) as conn:
+            with closing(sqlite3.connect(self.gravity_db_pool.uri, uri=True, isolation_level=None, timeout=30)) as conn:
                 # One read transaction, so rows and group links come from the same moment. It ends
                 # here, before any confirmation prompt, so no lock is held while waiting.
                 conn.execute("BEGIN")
@@ -872,7 +886,8 @@ Changes Made:
         return plan
 
     def remove_duplicates(self, approved: DuplicatePlan) -> tuple[list[ListEntry], list[ListEntry]] | None:
-        """Delete the approved removals that still hold; return (removed, skipped), or None on error.
+        """
+        Delete the approved removals that still hold. Return (removed, skipped), or None on error.
 
         The table is read again inside one write transaction. A removal is carried out only
         when the fresh plan contains it unchanged: the same row, text, enabled state, comment
@@ -881,7 +896,7 @@ Changes Made:
         removed: list[ListEntry] = []
         skipped: list[ListEntry] = []
         try:
-            with closing(sqlite3.connect(self.gravity_db_pool.db_path, isolation_level=None, timeout=30)) as conn:
+            with closing(sqlite3.connect(self.gravity_db_pool.uri, uri=True, isolation_level=None, timeout=30)) as conn:
                 conn.execute("BEGIN IMMEDIATE")
                 try:
                     current = set(plan_duplicates(read_domainlist(conn)).removals)
@@ -909,6 +924,30 @@ Changes Made:
         domain = re.sub(r'/$', '', domain)
         return domain
 
+    @classmethod
+    def normalized_additions(cls, domains: list[str]) -> list[str]:
+        if not domains:
+            raise ValueError("Provide at least one domain.")
+        additions = []
+        for raw in domains:
+            domain = cls.normalize_domain(raw)
+            # Direct SQLite writes bypass FTL's conversion of international names to Punycode.
+            if not raw.isascii() or len(domain) > 253 or not all(
+                    re.fullmatch(r"[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?", label)
+                    for label in domain.split(".")):
+                raise ValueError(f"Invalid domain {raw!r}. Use a hostname in ASCII or Punycode.")
+            additions.append(domain)
+        return additions
+
+    @classmethod
+    def add_argument(cls, text: str) -> str:
+        # Validate every batch before a combined invocation can make any changes.
+        try:
+            cls.normalized_additions(text.split())
+        except ValueError as exc:
+            raise argparse.ArgumentTypeError(str(exc)) from exc
+        return text
+
     @staticmethod
     def get_list_type(type_value: int) -> str:
         list_types = {
@@ -931,11 +970,10 @@ Changes Made:
             with self._get_connection(self.gravity_db_pool.db_path) as conn:
                 cursor = conn.cursor()
                 cursor.execute("SELECT domain, type FROM domainlist")
-                domains = cursor.fetchall()
-
-            domain_types = defaultdict(set)
-            for domain, type_value in domains:
-                domain_types[domain].add(type_value)
+                domain_types = defaultdict(set)
+                for domain, type_value in cursor:
+                    domain_types[domain].add(type_value)
+            domains = list(domain_types)
 
             def list_type_summary(domain: str) -> str:
                 types = sorted(domain_types.get(domain, []))
@@ -947,11 +985,11 @@ Changes Made:
 
             ratio = _get_ratio()
 
-            def compare_domains(start_index: int, chunk: list[tuple[str, int]]) -> list[tuple[str, str, int]]:
+            def compare_domains(start_index: int, chunk: list[str]) -> list[tuple[str, str, int]]:
                 results = []
-                for offset, (domain1, _type1) in enumerate(chunk):
+                for offset, domain1 in enumerate(chunk):
                     i = start_index + offset
-                    for domain2, _type2 in domains[i + 1:]:
+                    for domain2 in domains[i + 1:]:
                         similarity = round(ratio(domain1, domain2))
                         if similarity >= similarity_threshold:
                             results.append((domain1, domain2, similarity))
@@ -1014,7 +1052,7 @@ Changes Made:
                     ORDER BY date
                 """
                 df = pd.read_sql_query(query, conn, params=(f"-{days} days",))
-        except sqlite3.Error as e:
+        except (sqlite3.Error, pd.errors.DatabaseError) as e:
             self.logger.error(f"Error analyzing query trends: {e}")
             return None
 
@@ -1149,9 +1187,17 @@ def _whole_number(minimum: int, maximum: int | None = None):
             raise argparse.ArgumentTypeError(f"{value} is not from {minimum} to {maximum}")
         if value < minimum:
             raise argparse.ArgumentTypeError(f"{value} is less than {minimum}")
+        if value > 2**63 - 1:
+            raise argparse.ArgumentTypeError("Value exceeds the SQLite integer range.")
         return value
 
     return parse
+
+
+def _nonblank(text: str) -> str:
+    if not text.strip():
+        raise argparse.ArgumentTypeError("Provide a non-empty value.")
+    return text
 
 
 # (title, introduction, options). Texts are kept short enough to sit on one
@@ -1163,7 +1209,7 @@ OPTION_SECTIONS: tuple[tuple[str, str, tuple[Option, ...]], ...] = (
                 "VACUUM and ANALYZE, with a size report."),
         _option("-b, --backup",
                 "Copy both databases into DIR.",
-                "Timestamped files. Creates DIR if missing.", metavar="DIR"),
+                "Creates DIR and timestamps the copies. Runs first and stops on failure.", type=_nonblank, metavar="DIR"),
         _option("-c, --clean",
                 "Delete query history older than DAYS days.",
                 "Permanent. Runs without asking first.", type=_whole_number(0), metavar="DAYS"),
@@ -1196,16 +1242,20 @@ OPTION_SECTIONS: tuple[tuple[str, str, tuple[Option, ...]], ...] = (
                 "Saves a chart to ./pihole_query_trends.png", type=_whole_number(1), metavar="DAYS"),
         _option("-aq, --advanced-query",
                 "Run your own SQL on the query database.",
-                "Written for SELECT. Quote the statement.", metavar="SQL"),
+                "Written for SELECT. Quote the statement.", type=_nonblank, metavar="SQL"),
     )),
     ("DOMAIN LISTS",
      ("DOMAINS is one quoted value with spaces between the names, for example "
       "\"ads.example.com ad.example.net\". Names are stored in lowercase, without a leading "
       "http:// or https:// and a trailing /."), (
-        _option("-aw, --add-whitelist", "Add domains to the exact whitelist.", metavar="DOMAINS"),
-        _option("-ab, --add-blacklist", "Add domains to the exact blacklist.", metavar="DOMAINS"),
-        _option("-rw, --remove-whitelist", "Remove domains from the exact whitelist.", metavar="DOMAINS"),
-        _option("-rb, --remove-blacklist", "Remove domains from the exact blacklist.", metavar="DOMAINS"),
+        _option("-aw, --add-whitelist", "Add domains to the exact whitelist.",
+                type=PiholeDBAdmin.add_argument, metavar="DOMAINS"),
+        _option("-ab, --add-blacklist", "Add domains to the exact blacklist.",
+                type=PiholeDBAdmin.add_argument, metavar="DOMAINS"),
+        _option("-rw, --remove-whitelist", "Remove domains from the exact whitelist.",
+                type=_nonblank, metavar="DOMAINS"),
+        _option("-rb, --remove-blacklist", "Remove domains from the exact blacklist.",
+                type=_nonblank, metavar="DOMAINS"),
         _switch("-rd, --remove-duplicates",
                 "Remove exact entries listed twice.",
                 "Shows them, can save them, asks first."),
@@ -1456,11 +1506,13 @@ def main() -> int:
     admin.logger.addHandler(errors)
 
     try:
+        if args.backup is not None:
+            admin.backup_database(args.backup)
+            if errors.count:
+                return 1
+
         if args.optimize:
             admin.optimize_database()
-
-        if args.backup:
-            admin.backup_database(args.backup)
 
         if args.stats:
             stats = admin.get_statistics()
@@ -1471,7 +1523,7 @@ def main() -> int:
             categories = {
                 "Domains": ["total_domains", "whitelisted_domains", "blacklisted_domains",
                             "regex_whitelist", "regex_blacklist"],
-                "Adlists": ["total_adlists", "adlist_urls"],
+                "Enabled blocklist subscriptions": ["total_adlists", "adlist_urls"],
                 "Gravity": ["gravity_count", "last_gravity_update"],
                 "Queries": ["total_queries", "blocked_queries", "forwarded_queries",
                             "cached_queries", "blocking_percentage"]

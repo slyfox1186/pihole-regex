@@ -99,8 +99,12 @@ sudo python3 pi.py -b              # back up Pi-hole's database
 sudo python3 pi.py --help          # every option
 ```
 
+For `--add`, `--remove` and `--list`, omit the selection or use `all` alone to select all four lists. Quote shell variables. An empty quoted selection stops the command, while an unquoted empty variable can turn a removal into a request to remove everything managed by the script.
+
+`--restore FILE` replaces an existing Pi-hole gravity database. It saves a safety copy before replacing the contents. It cannot recreate a missing database.
+
 ### Adlists
-Download and run `adlist.py`. With no options it adds every adlist Pi-hole is missing:
+With no options, `adlist.py` adds missing subscriptions and removes retired ones that it manages. Use `-a` to keep retired subscriptions.
 
 ```bash
 curl -LSso adlist.py https://raw.githubusercontent.com/slyfox1186/pihole-regex/main/scripts/adlist.py
@@ -136,6 +140,8 @@ the removal confirmation.
 databases directly (statistics, backups, optimization, removal of duplicate entries,
 query analysis, and reporting).
 
+When you combine `--backup DIR` with other actions, the backup runs first. If it fails, the command stops before modifying either database. The blocklist counts in `--stats` and `--report` exclude disabled subscriptions and subscribed allowlists.
+
 Install its dependencies (or run `pip install -r requirements.txt` for everything):
 ```bash
 pip install tabulate                   # result tables
@@ -167,8 +173,8 @@ sudo python3 scripts/lint_domain_lists.py --check-tlds   # also check top-level 
 
 Findings about an entry name its file and line number. The script sorts what it finds into three groups:
 
-- Errors: hidden control characters, exact entries that are not valid hostnames, and regexes that fail to compile. When `pihole-FTL` is installed, every regex is compiled with Pi-hole's own engine. Without it, the script rejects syntax that Pi-hole's TRE engine does not support, such as lookahead and lookbehind.
-- Warnings: duplicate entries, a `.` that matches any character where `\.` was probably meant, stray `\s` or `\c` escapes, an allow regex that matches a domain on the exact blocklist (the allow wins), and the same regex in both the allow and block regex lists.
+- Errors include missing or empty lists, invalid UTF-8, hidden control characters, invalid or uppercase hostnames, and malformed regex entries. Separate each pattern from its comment with ` -- `. When `pihole-FTL` is installed, the linter checks regexes with Pi-hole's own engine. Without it, the script rejects unsupported syntax such as lookahead and lookbehind.
+- Warnings include duplicate entries, suspicious regex escapes or dots, a domain on both exact lists, an allow regex matching an exact block, and a regex on both lists.
 - Intended exceptions: a domain on the exact allowlist that a block regex also matches. This is how one service is let through a broad block rule, so it is not a problem.
 
 The checks of regexes against the exact lists need `pcre2grep` (`sudo apt install pcre2-utils`). Without it they are skipped with a warning.

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Add, remove, browse, search and back up the SlyFox1186 domain lists in Pi-hole.
+"""
+Add, remove, browse, search and back up the SlyFox1186 domain lists in Pi-hole.
 
 Uses only the Python standard library because it is started with
 `sudo python3 pi.py`, and sudo selects the system Python, which has no
@@ -10,17 +11,18 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
 import sys
-import urllib.error
 import urllib.request
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from http.client import HTTPException
 from pathlib import Path
 from typing import NoReturn
 
@@ -32,6 +34,7 @@ USER_AGENT = f"pihole-regex/{VERSION} (+{REPO_URL})"
 DB_TIMEOUT = 30
 HTTP_TIMEOUT = 20
 PREVIEW_LIMIT = 12
+HOSTNAME_LABEL = re.compile(r"[a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?")
 
 EXIT_OK, EXIT_ERROR, EXIT_USAGE, EXIT_CANCELLED = 0, 1, 2, 130
 
@@ -223,20 +226,31 @@ class Row:
     added: object
 
 
+def valid_exact_domain(domain: str) -> bool:
+    # Keep the standalone installer in sync with lint_domain_lists.py.
+    labels = domain.split(".")
+    return (len(domain) <= 253 and len(labels) > 1
+            and all(HOSTNAME_LABEL.fullmatch(label) for label in labels)
+            and (labels[-1].isalpha() or labels[-1].startswith("xn--")))
+
+
 def fetch_source(kind: Kind) -> list[SourceEntry]:
-    request = urllib.request.Request(kind.url, headers={"User-Agent": USER_AGENT})
+    request = urllib.request.Request(kind.url, headers={"User-Agent": os.environ.get("USER_AGENT") or USER_AGENT})
     try:
         with urllib.request.urlopen(request, timeout=HTTP_TIMEOUT) as response:
-            text = response.read().decode("utf-8", "replace")
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            text = response.read().decode("utf-8-sig")
+    except (OSError, HTTPException, UnicodeDecodeError) as exc:
         raise AppError(f"Could not download {kind.url}: {getattr(exc, 'reason', exc)}") from exc
     entries: dict[str, SourceEntry] = {}
-    for raw in text.splitlines():
+    for line_no, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
         domain, _, comment = line.partition(" -- ")
         domain = domain.strip()
+        # An HTML error page must never replace a managed domain list.
+        if domain.startswith("<") or (kind.type in (0, 1) and not valid_exact_domain(domain)):
+            raise AppError(f"Invalid entry on line {line_no} of {kind.url}.")
         if domain and domain not in entries:
             entries[domain] = SourceEntry(domain, comment.strip())
     if not entries:
@@ -269,7 +283,11 @@ class PiholeDB:
         mode = "rw" if write else "ro"
         self.conn = sqlite3.connect(f"{self.path.resolve().as_uri()}?mode={mode}", uri=True,
                                     timeout=DB_TIMEOUT, isolation_level=None)
-        tables = {r[0] for r in self.conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        try:
+            tables = {r[0] for r in self.conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        except sqlite3.DatabaseError:
+            self.conn.close()
+            raise
         if "domainlist" not in tables:
             self.conn.close()
             raise AppError(f"{self.path} is not a Pi-hole gravity database (it has no domainlist table).")
@@ -298,10 +316,11 @@ class PiholeDB:
         self.conn.execute("BEGIN IMMEDIATE")
         try:
             yield
+            self.conn.execute("COMMIT")
         except BaseException:
-            self.conn.execute("ROLLBACK")
+            if self.conn.in_transaction:
+                self.conn.execute("ROLLBACK")
             raise
-        self.conn.execute("COMMIT")
 
 
 def open_db(path: str, *, write: bool) -> PiholeDB:
@@ -365,17 +384,18 @@ def apply_plan(db: PiholeDB, plan: Plan) -> tuple[int, int, int]:
                     "VALUES (?, ?, 1, ?, CAST(strftime('%s', 'now') AS INTEGER), "
                     "CAST(strftime('%s', 'now') AS INTEGER))",
                     [(type_, e.domain, e.comment(kind)) for e in entries]).rowcount, 0)
-            # Only rewrite or remove an entry whose comment still reads as it did when the plan
-            # was made, so an entry someone edits in Pi-hole meanwhile is left alone.
+            # A domain or its type can change while the confirmation prompt is open.
+            unchanged = "WHERE id = ? AND type = ? AND domain = ? AND enabled = ? AND COALESCE(comment, '') = ?"
             updated = db.conn.executemany(
-                "UPDATE domainlist SET comment = ? WHERE id = ? AND COALESCE(comment, '') = ?",
-                [(entry.comment(KIND_BY_TYPE[type_]), row.id, row.comment)
+                f"UPDATE domainlist SET comment = ? {unchanged}",
+                [(entry.comment(KIND_BY_TYPE[type_]), row.id, row.type, row.domain, row.enabled, row.comment)
                  for type_, pairs in plan.tag.items() for row, entry in pairs]).rowcount
             # Pi-hole's tr_domainlist_delete trigger removes the group links.
             removed = db.conn.executemany(
-                "DELETE FROM domainlist WHERE id = ? AND COALESCE(comment, '') = ?",
-                [(row.id, row.comment) for rows in plan.remove.values() for row in rows]).rowcount
-    except sqlite3.OperationalError as exc:
+                f"DELETE FROM domainlist {unchanged}",
+                [(row.id, row.type, row.domain, row.enabled, row.comment)
+                 for rows in plan.remove.values() for row in rows]).rowcount
+    except sqlite3.DatabaseError as exc:
         if "locked" in str(exc) or "busy" in str(exc):
             raise AppError(f"Pi-hole's database stayed busy for {DB_TIMEOUT} seconds "
                            "(gravity may be running). Try again shortly.") from exc
@@ -384,23 +404,30 @@ def apply_plan(db: PiholeDB, plan: Plan) -> tuple[int, int, int]:
 
 
 def reload_pihole(args: argparse.Namespace) -> int:
-    if args.no_reload:
-        note(f"Pi-hole uses the change after {C.bold}sudo pihole reloaddns{C.reset}{C.dim} runs.")
-        return EXIT_OK
-    if not confirm("Reload Pi-hole now so the change takes effect?", default=True, assume_yes=args.yes):
-        note("Skipped. Run 'sudo pihole reloaddns' when you are ready.")
+    if args.no_reload or not confirm("Reload Pi-hole now so the change takes effect?", default=True, assume_yes=args.yes):
+        note("Reload skipped. Use 'sudo pihole reloaddns' on v6 or 'sudo pihole restartdns reload' on v5.")
         return EXIT_OK
     pihole = shutil.which("pihole") or "/usr/local/bin/pihole"
     try:
-        result = subprocess.run([pihole, "reloaddns"], check=False, capture_output=True, text=True)
+        # v5 prints help and exits successfully for an unknown command.
+        help_result = subprocess.run([pihole, "--help"], check=False, capture_output=True, text=True)
+        commands = help_result.stdout.split()
+        if "reloaddns" in commands:
+            reload_args = ["reloaddns"]
+        elif "restartdns" in commands:
+            reload_args = ["restartdns", "reload"]
+        else:
+            error("Changes saved, but could not identify the DNS reload command in pihole --help.")
+            return EXIT_ERROR
+        result = subprocess.run([pihole, *reload_args], check=False, capture_output=True, text=True)
     except OSError as exc:
-        error(f"Could not run {pihole}: {exc}. Run 'sudo pihole reloaddns' yourself.")
+        error(f"Could not run {pihole}: {exc}. Reload DNS manually.")
         return EXIT_ERROR
     if result.returncode != 0:
-        error(f"pihole reloaddns failed (exit {result.returncode}): "
+        error(f"pihole {' '.join(reload_args)} failed (exit {result.returncode}): "
               f"{(result.stderr or result.stdout).strip()}")
         return EXIT_ERROR
-    success("Pi-hole reloaded. The change is live.")
+    success("Requested a DNS reload.")
     return EXIT_OK
 
 
@@ -437,9 +464,13 @@ def run_plan(args: argparse.Namespace, db: PiholeDB, plan: Plan, *, ask_first: s
 # ---------------------------------------------------------------------------
 
 def parse_kinds(values: list[str]) -> list[Kind]:
-    tokens = [t.strip().lower() for v in values for t in v.replace(",", " ").split()]
-    if not tokens or "all" in tokens:
+    tokens = [t.lower() for v in values for t in v.replace(",", " ").split()]
+    if not values or tokens == ["all"]:
         return list(KINDS)
+    if not tokens:
+        raise AppError("No list names were given.")
+    if "all" in tokens:
+        raise AppError("Use all by itself, or give specific list names.")
     chosen: list[Kind] = []
     for token in tokens:
         kind = KIND_BY_NAME.get(token)
@@ -587,31 +618,43 @@ def give_to_sudo_user(path: Path) -> None:
         os.chown(path, int(uid), int(gid))
 
 
-def backup_to(db_path: str, target: Path) -> Path:
+def backup_to(db_path: str, target: Path, *, dry_run: bool = False) -> Path:
     db = open_db(db_path, write=False)
     try:
-        target = target.expanduser().resolve()
+        target = target.expanduser().absolute()
         if target.is_dir():
             target = target / f"pihole-gravity-{stamp()}.db"
-        if target.exists():
-            raise AppError(f"{target} already exists. Choose another name.")
-        dest = sqlite3.connect(target)
+        if dry_run:
+            if target.exists() or target.is_symlink():
+                raise AppError(f"{target} already exists. Choose another name.")
+            return target
+        # Reserve the name before SQLite opens it. Backups include private client data.
         try:
-            # The online backup API copies a consistent snapshot even while
-            # Pi-hole is writing; copying the file could catch it mid-write.
-            db.conn.backup(dest)
-        finally:
-            dest.close()
+            os.close(os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
+        except FileExistsError as exc:
+            raise AppError(f"{target} already exists. Choose another name.") from exc
+        try:
+            with closing(sqlite3.connect(f"{target.as_uri()}?mode=rw", uri=True)) as dest:
+                db.conn.backup(dest)
+        except BaseException:
+            target.unlink(missing_ok=True)
+            raise
+        try:
+            give_to_sudo_user(target)
+        except OSError as exc:
+            warn(f"Backup saved at {target}, but its owner could not be changed: {exc}")
     except (sqlite3.DatabaseError, OSError) as exc:
         raise AppError(f"Backup failed: {exc}") from exc
     finally:
         db.close()
-    give_to_sudo_user(target)
     return target
 
 
 def cmd_backup(args: argparse.Namespace, target: str) -> int:
-    path = backup_to(args.database, Path(target or "."))
+    path = backup_to(args.database, Path(target or "."), dry_run=args.dry_run)
+    if args.dry_run:
+        note(f"Dry run: would save a backup to {path}. Nothing was changed.")
+        return EXIT_OK
     size = path.stat().st_size / 1_048_576
     success(f"Backup saved: {path} ({size:.1f} MB)")
     return EXIT_OK
@@ -635,6 +678,8 @@ def cmd_restore(args: argparse.Namespace, source: str) -> int:
         raise AppError(f"{path} is not a Pi-hole gravity database.")
     if not healthy:
         raise AppError(f"{path} failed SQLite's integrity check, so it was not restored.")
+    if not Path(args.database).is_file():
+        raise AppError(f"Restore needs an existing Pi-hole database at {args.database} to save a safety copy.")
     print(f"\nRestore {C.bold}{path}{C.reset} ({entries} domain entries) over {args.database}?")
     note("Everything in Pi-hole's current database is replaced: lists, adlists, groups and clients.")
     if args.dry_run:
@@ -714,8 +759,8 @@ def choose_kinds(action: str) -> list[Kind] | None:
             return None
         if reply in ("a", "all"):
             return list(KINDS)
-        picks = [p.strip() for p in reply.replace(",", " ").split()]
-        if all(p.isdigit() and 1 <= int(p) <= len(KINDS) for p in picks):
+        picks = reply.replace(",", " ").split()
+        if picks and all(len(p) == 1 and p.isdecimal() and 1 <= int(p) <= len(KINDS) for p in picks):
             return [KINDS[i - 1] for i in sorted({int(p) for p in picks})]
         print(f"{C.yellow}Please enter numbers from 1 to 4, or a.{C.reset}")
 
@@ -758,7 +803,7 @@ def interactive(args: argparse.Namespace) -> int:
                 page(help_text())
             else:
                 continue
-        except AppError as exc:
+        except (AppError, sqlite3.DatabaseError) as exc:
             error(str(exc))
         reply = ask(f"\n{C.dim}Press Enter for the menu, or q to quit:{C.reset}").lower()
         if reply in ("q", "quit", "exit"):
@@ -798,13 +843,13 @@ def help_text() -> str:
             "      No value: saves a new backup in the current directory.\n"
             "      Optional value: destination file or directory.\n"
             f"      Examples: {b}--backup{r}   {b}--backup ~/backups{r}"),
-        row("--restore", "FILE", f"Put a saved copy back {d}(saves the current one first){r}"),
+        row("--restore", "FILE", f"Replace an existing database {d}(backs it up first){r}"),
     ))
     modifiers = "\n".join((
         row("-n, --dry-run", "", "Show what would change, change nothing"),
         row("-y, --yes", "", f"Answer yes to every question {d}(for cron and scripts){r}"),
         row("-v, --verbose", "", "Show every entry in a change, not the first few"),
-        row("--no-reload", "", f"Save changes but do not run {b}pihole reloaddns{r}"),
+        row("--no-reload", "", "Save changes without requesting a DNS reload"),
         row("--database", "PATH", f"Pi-hole database {d}(default {DEFAULT_DB}){r}"),
         row("--no-color", "", f"Plain output {d}(the NO_COLOR variable works too){r}"),
         row("-h, --help", "", "Show this help"),
@@ -916,7 +961,7 @@ def main(argv: list[str] | None = None) -> int:
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except AppError as exc:
+    except (AppError, sqlite3.DatabaseError) as exc:
         error(str(exc))
         sys.exit(EXIT_ERROR)
     except (KeyboardInterrupt, EOFError):

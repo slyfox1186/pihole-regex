@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Install unbound as Pi-hole's own recursive DNS resolver, or remove it completely.
+"""
+Install unbound as Pi-hole's own recursive DNS resolver, or remove it completely.
 
 Follows Pi-hole's official guide (https://docs.pi-hole.net/guides/dns/unbound/) step by
 step and runs its checks. Every change is written to a journal before it is made, so a
@@ -201,7 +202,8 @@ def _hold_signal(signum: int, frame: object) -> None:
 
 @contextmanager
 def uninterruptible(reason: str) -> Iterator[None]:
-    """Defer Ctrl+C and SIGTERM until the block ends, then raise Cancelled.
+    """
+    Defer Ctrl+C and SIGTERM until the block ends, then raise Cancelled.
 
     Nested blocks share one pending flag; the outermost one delivers it. If the block
     already failed, its own exception is raised instead.
@@ -326,6 +328,13 @@ class Reply:
     def addresses(self) -> list[str]:
         return [r.text() for r in self.answers if r.type in (TYPE_A, TYPE_AAAA)]
 
+    def public_answers(self) -> set[str]:
+        """Only successful A records can prove the script's IPv4 lookups worked."""
+        if self.rcode != RCODE_NOERROR:
+            return set()
+        addresses = (r.text() for r in self.answers if r.type == TYPE_A)
+        return {a for a in addresses if usable(a)}
+
     def texts(self) -> list[str]:
         return [r.text() for r in self.answers if r.type == TYPE_TXT]
 
@@ -340,7 +349,8 @@ class Reply:
 
 def parse_reply(data: bytes, qid: int, name: str, qtype: int, qclass: int, *,
                 allow_truncated: bool = False) -> Reply:
-    """Check the reply belongs to the question, then keep the answers for that name.
+    """
+    Check the reply belongs to the question, then keep the answers for that name.
 
     A truncated (TC) UDP reply is returned without answers when `allow_truncated` is set,
     so the caller can ask again over TCP. Answers count only if their class matches and
@@ -405,7 +415,8 @@ def parse_reply(data: bytes, qid: int, name: str, qtype: int, qclass: int, *,
 def usable(address: str) -> bool:
     """A real public address; blocking answers (0.0.0.0, ::, Pi-hole's own LAN IP) do not count."""
     try:
-        return ipaddress.ip_address(address).is_global
+        ip = ipaddress.ip_address(address)
+        return ip.is_global and not ip.is_multicast
     except ValueError:
         return False
 
@@ -460,7 +471,8 @@ class System:
         return Result(done.returncode, done.stdout, done.stderr)
 
     def run_protected(self, cmd: list[str], *, env: dict[str, str] | None = None) -> Result:
-        """Run apt or dpkg, showing its output and keeping a copy; it always finishes.
+        """
+        Run apt or dpkg, showing its output and keeping a copy; it always finishes.
 
         It runs in its own session, so the terminal's Ctrl+C does not reach it, and a
         cancel received meanwhile is delivered only after it exits: stopping dpkg
@@ -624,8 +636,12 @@ def parse_upstreams(text: str) -> list[str]:
 def split_upstream(item: str) -> tuple[str, int]:
     """("host", port) for Pi-hole's `host#port` form; the port defaults to 53."""
     host, sep, port = item.rpartition("#")
-    if sep and port.isdigit():
+    if sep:
+        if not re.fullmatch(r"[0-9]{1,5}", port):
+            raise AppError("An upstream port must be a decimal number from 1 to 65535.")
         item, number = host, int(port)
+        if not 0 < number < 65536:
+            raise AppError(f"Upstream {item!r} has a port outside 1-65535.")
     else:
         number = 53
     item = item.strip("[]").lower()
@@ -662,13 +678,11 @@ def parse_upstream_option(value: str) -> list[str]:
     if not items:
         raise AppError("--upstream needs at least one IP address, for example --upstream 9.9.9.9,149.112.112.112")
     for item in items:
-        host, port = split_upstream(item)
+        host, _ = split_upstream(item)
         try:
             ipaddress.ip_address(host)
         except ValueError as exc:
             raise AppError(f"--upstream takes IP addresses with an optional #port; {item!r} is not one.") from exc
-        if not 0 < port < 65536:
-            raise AppError(f"--upstream: {item!r} has a port outside 1-65535.")
         if is_loop(item):
             raise AppError(f"--upstream: {item} points at this machine's unbound or at Pi-hole itself.")
     return items
@@ -745,7 +759,8 @@ def set_sysctl_line(text: str, value: int) -> str:
 
 
 def parse_new_packages(text: str) -> list[str]:
-    """Names under apt's "The following NEW packages will be installed:" heading.
+    """
+    Names under apt's "The following NEW packages will be installed:" heading.
 
     apt prints this list while it holds its lock, so it is what this run really installed.
     """
@@ -762,7 +777,8 @@ def parse_new_packages(text: str) -> list[str]:
 
 
 def history_installs(text: str, command: str, since: float) -> list[str] | None:
-    """Packages apt's history log says `command` installed, at or after `since`.
+    """
+    Packages apt's history log says `command` installed, at or after `since`.
 
     apt writes this log itself at the end of each transaction, so it is evidence of what a
     run installed even if this script stopped before saving apt's output. None if no
@@ -829,6 +845,8 @@ def validate_state(sysm: System, data: object) -> dict:
         if not isinstance(entry, dict) or not isinstance(entry.get("done"), bool):
             _invalid("a change without its done flag")
         kind = entry.get("kind")
+        if not isinstance(kind, str):
+            _invalid("a change without a valid kind")
         if kind in seen:
             _invalid(f"{kind} recorded twice")
         seen.add(kind)
@@ -981,9 +999,7 @@ class Box:
             reply = self.sysm.ask("127.0.0.1", CHECK_NAME, TYPE_A, timeout=5, tries=2)
         except DNSError:
             return set()
-        if reply.rcode != RCODE_NOERROR:
-            return set()
-        return {a for a in reply.addresses() if usable(a)}
+        return reply.public_answers()
 
     def pihole_resolves(self) -> bool:
         return len(self.pihole_answer()) > 0
@@ -1002,7 +1018,7 @@ class Box:
                 reply = self.sysm.ask(host, CHECK_NAME, TYPE_A, port=port, timeout=4, tries=2)
             except DNSError:
                 continue
-            found |= {a for a in reply.addresses() if usable(a)}
+            found |= reply.public_answers()
         return found
 
     def log_text_from(self, path: Path, start: int) -> str:
@@ -1015,7 +1031,8 @@ class Box:
             return ""
 
     def check_forwarding(self, expected: list[str], *, seconds: float = 30) -> str:
-        """Prove Pi-hole resolves through `expected`. Returns "seen" or "matched".
+        """
+        Prove Pi-hole resolves through `expected`. Returns "seen" or "matched".
 
         Each try flushes Pi-hole's cache and asks for pi-hole.net, which must come back as a
         public address (a blocking or local answer does not count). With query logging on,
@@ -1110,15 +1127,20 @@ class Box:
     def local_addresses(self) -> set[str]:
         """This machine's own IP addresses, so Pi-hole is never pointed back at itself."""
         result = self.sysm.run(["ip", "-j", "addr", "show"])
+        if not result.ok:
+            raise AppError(f"Cannot check this machine's addresses: {result.message()}. Nothing was changed.")
         try:
-            interfaces = json.loads(result.out) if result.ok else []
-        except ValueError:
-            return set()
-        return {str(ipaddress.ip_address(a["local"])) for i in interfaces for a in i.get("addr_info", [])
-                if isinstance(a, dict) and "local" in a}
+            interfaces = json.loads(result.out)
+            addresses = {str(ipaddress.ip_address(a["local"])) for i in interfaces for a in i["addr_info"]}
+        except (ValueError, KeyError, TypeError) as exc:
+            raise AppError("Cannot read this machine's addresses from ip. Nothing was changed.") from exc
+        if not addresses:
+            raise AppError("ip reported no local addresses. Nothing was changed.")
+        return addresses
 
     def owned(self, state: State) -> list[str]:
-        """Packages this script installed: the list apt printed under its lock.
+        """
+        Packages this script installed: the list apt printed under its lock.
 
         If the run stopped before that list was saved (power loss), apt's history log is the
         evidence instead: the command carries a random marker, so only this run's entry can
@@ -1127,22 +1149,32 @@ class Box:
         """
         entry = state.change("packages")
         if entry is None:
-            return []
-        if entry["done"]:
-            return list(entry["owned"])
-        try:
-            text = self.sysm.path(APT_HISTORY).read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            text = ""
-        since = state.data.get("created")
-        found = history_installs(text, entry["command"], since if isinstance(since, (int, float)) else 0)
-        if found is None:
-            return []
-        return [p for p in self.present([self.normal(n) for n in found]) if p not in entry["preexisting"]]
+            owned = []
+        elif entry["done"]:
+            owned = [p for p in entry["owned"] if p not in entry["preexisting"]]
+        else:
+            try:
+                text = self.sysm.path(APT_HISTORY).read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                text = ""
+            since = state.data.get("created")
+            found = history_installs(text, entry["command"], since if isinstance(since, (int, float)) else 0)
+            owned = [p for p in self.present(found or []) if p not in entry["preexisting"]]
+            left = [p for p in self.present(entry["planned"]) if p not in entry["preexisting"] and p not in owned]
+            if left:
+                warn("The install stopped before apt's list of new packages was saved, and apt's history does "
+                     "not show this script installing " + ", ".join(left) + ", so they stay. Remove them with "
+                     "'sudo apt purge' if you are sure nothing else needs them.")
+        if "unbound" not in owned and self.present(["unbound"]):
+            raise AppError("Cannot verify that this script installed unbound. Check apt's history before "
+                           f"removing it manually. The record is kept in {STATE_FILE}.")
+        return owned
 
     def to_install(self) -> list[str]:
-        """unbound, plus dns-root-data only if it is missing: naming an installed package to
-        apt would mark it as manually installed, a change this script could not undo."""
+        """
+        unbound, plus dns-root-data only if it is missing: naming an installed package to
+        apt would mark it as manually installed, a change this script could not undo.
+        """
         return ["unbound", *(p for p in PACKAGES[1:] if not self.installed(p))]
 
     def apt(self, *args: str) -> Result:
@@ -1190,7 +1222,8 @@ class Box:
         return self.systemctl("is-enabled", "--quiet", unit).ok
 
     def stop_unbound(self) -> None:
-        """Stop unbound and make sure it is really gone from port 5335.
+        """
+        Stop unbound and make sure it is really gone from port 5335.
 
         A half-installed package may have no service unit; then a free port is enough.
         """
@@ -1212,7 +1245,7 @@ class Box:
         for _ in range(20):
             try:
                 reply = self.sysm.ask("127.0.0.1", CHECK_NAME, TYPE_A, port=PORT, timeout=3, tries=1)
-                if reply.rcode == RCODE_NOERROR and any(usable(a) for a in reply.addresses()):
+                if reply.public_answers():
                     return
             except DNSError:
                 pass
@@ -1237,11 +1270,11 @@ class Box:
         # The first query walks down from the root servers, so it is allowed to be slow.
         reply = query(CHECK_NAME, timeout=10)
         if reply is not None:
-            if reply.rcode == RCODE_NOERROR and reply.addresses():
+            if reply.public_answers():
                 if show:
                     passed(f"{CHECK_NAME} resolves through unbound ({', '.join(reply.addresses()[:2])})")
             else:
-                failures.append(f"{CHECK_NAME}: {RCODES.get(reply.rcode, reply.rcode)} with no address")
+                failures.append(f"{CHECK_NAME}: {RCODES.get(reply.rcode, reply.rcode)} with no usable address")
         reply = query("fail01.dnssec.works")
         if reply is not None:
             if reply.rcode == RCODE_SERVFAIL and not reply.addresses():
@@ -1252,7 +1285,7 @@ class Box:
                                 f"but got {RCODES.get(reply.rcode, reply.rcode)}")
         reply = query("dnssec.works", ad=True)
         if reply is not None:
-            if reply.rcode == RCODE_NOERROR and reply.addresses() and reply.flag(FLAG_AD):
+            if reply.public_answers() and reply.flag(FLAG_AD):
                 if show:
                     passed("dnssec.works is signed and validated (NOERROR, address and the ad flag)")
             else:
@@ -1339,8 +1372,9 @@ def restore_file(sysm: System, target: str, backup: str | None) -> None:
     shutil.copy2(sysm.path(backup), path)
 
 
-def undo_system_changes(box: Box, state: State) -> None:
-    """Undo everything except Pi-hole's upstream servers, in a fixed order.
+def undo_system_changes(box: Box, state: State, owned: list[str]) -> None:
+    """
+    Undo everything except Pi-hole's upstream servers, in a fixed order.
 
     Pi-hole must already be off unbound. Package removal is checked before anything is
     touched and the config file goes only after the packages are gone, so a refusal leaves
@@ -1348,14 +1382,6 @@ def undo_system_changes(box: Box, state: State) -> None:
     a later --remove. Raises AppError on any failure; the record is kept.
     """
     sysm = box.sysm
-    owned = box.owned(state)
-    entry = state.change("packages")
-    if entry is not None and not entry["done"]:
-        left = [p for p in box.present(entry["planned"]) if p not in entry["preexisting"] and p not in owned]
-        if left:
-            warn("The install stopped before apt's list of new packages was saved, and apt's history does "
-                 "not show this script installing " + ", ".join(left) + ", so they stay. Remove them with "
-                 "'sudo apt purge' if you are sure nothing else needs them.")
     box.check_purge(owned)
     if "unbound" in owned and box.present(["unbound"]):
         box.stop_unbound()
@@ -1400,7 +1426,8 @@ def undo_system_changes(box: Box, state: State) -> None:
 
 
 def put_back(box: Box, servers: list[str], why: str) -> AppError:
-    """After a failed move, restart unbound and give Pi-hole back `servers`, then check.
+    """
+    After a failed move, restart unbound and give Pi-hole back `servers`, then check.
 
     Each step is tried even if the one before failed, and the message says what is true.
     """
@@ -1429,7 +1456,8 @@ def put_back(box: Box, servers: list[str], why: str) -> AppError:
 
 
 def move_pihole(box: Box, servers: list[str], *, before: list[str]) -> None:
-    """Point Pi-hole at `servers` and prove, with unbound stopped, that it resolves through them.
+    """
+    Point Pi-hole at `servers` and prove, with unbound stopped, that it resolves through them.
 
     On failure unbound is started again and Pi-hole goes back to `before`; AppError is raised.
     """
@@ -1459,8 +1487,8 @@ def rollback(box: Box, state: State) -> bool:
                       "sudo python3 unbound.py --remove")
                 return False
         try:
-            undo_system_changes(box, state)
-        except AppError as exc:
+            undo_system_changes(box, state, box.owned(state))
+        except (AppError, OSError) as exc:
             state.set_status("incomplete")
             error(f"{exc}\nThe record of changes is kept in {STATE_FILE}; run "
                   "'sudo python3 unbound.py --remove' to finish.")
@@ -1536,6 +1564,7 @@ def install(args: argparse.Namespace, box: Box) -> int:
     state.save()
     try:
         install_steps(box, state, ipv6, host_ok)
+        state.set_status("installed")
     except (AppError, Cancelled, KeyboardInterrupt) as exc:
         cancelled = not isinstance(exc, AppError)
         error("Cancelled." if cancelled else str(exc))
@@ -1546,7 +1575,6 @@ def install(args: argparse.Namespace, box: Box) -> int:
         error("Unexpected failure; undoing the changes before showing it.")
         rollback(box, state)
         raise
-    state.set_status("installed")
     success(f"\nunbound is installed and Pi-hole uses it ({UNBOUND_UPSTREAM}).")
     note("Remove it at any time with: sudo python3 unbound.py --remove")
     return EXIT_OK
@@ -1580,7 +1608,7 @@ def install_steps(box: Box, state: State, ipv6: bool, host_ok: bool) -> None:
     with uninterruptible("apt is installing unbound."):
         result = box.sysm.run_protected(command, env=APT_ENV)
         new = [box.normal(n) for n in parse_new_packages(result.out)]
-        state.finish(entry, owned=box.present(new))
+        state.finish(entry, owned=[p for p in box.present(new) if p not in preexisting])
     if not result.ok:
         raise AppError("apt-get install failed; see apt's messages above.")
     if "unbound" not in new or not box.installed("unbound"):
@@ -1681,8 +1709,9 @@ def choose_upstream(args: argparse.Namespace, current: list[str], saved: list[st
         reply = ask("Choose 1-3 or c (Enter cancels):").lower()
         if not reply:
             raise Cancelled()
-        if reply.isdigit() and 1 <= int(reply) <= len(PRESETS):
-            return list(PRESETS[int(reply) - 1][1])
+        for i, (_, servers) in enumerate(PRESETS, 1):
+            if reply == str(i):
+                return list(servers)
         if reply == "c":
             try:
                 return parse_upstream_option(ask("IP addresses, separated by commas:"))
@@ -1705,8 +1734,8 @@ def check_candidates(box: Box, servers: list[str]) -> None:
             reply = box.sysm.ask(host, CHECK_NAME, TYPE_A, port=port, timeout=4, tries=2)
         except DNSError as exc:
             raise AppError(f"{server} does not answer DNS queries ({exc}). Nothing was changed.") from exc
-        if reply.rcode != RCODE_NOERROR or not reply.addresses():
-            raise AppError(f"{server} returned no address for {CHECK_NAME}. Nothing was changed.")
+        if not reply.public_answers():
+            raise AppError(f"{server} returned no public address for {CHECK_NAME}. Nothing was changed.")
         passed(f"{server} answers DNS queries")
 
 
@@ -1771,8 +1800,8 @@ def remove(args: argparse.Namespace, box: Box) -> int:
         else:
             state.set_status("removing")
             try:
-                undo_system_changes(box, state)
-            except AppError as exc:
+                undo_system_changes(box, state, to_purge)
+            except (AppError, OSError) as exc:
                 state.set_status("incomplete")
                 raise AppError(f"{exc}\nThe record is kept in {STATE_FILE}; run --remove again to finish.") from exc
 
@@ -1809,6 +1838,7 @@ def cmd_status(args: argparse.Namespace, box: Box, *, checks_only: bool = False)
         installed = box.installed("unbound")
         version = sysm.run(["dpkg-query", "-W", "-f=${Version}", "unbound"]).out.strip() if installed else ""
         active = box.active("unbound.service")
+        upstreams = box.upstreams()
         conf = sysm.path(CONF_FILE)
         owner = ("this script" if conf.exists() and MARKER in conf.read_text(encoding="utf-8", errors="replace")
                  else "set up by hand" if conf.exists() else "missing")
@@ -1819,12 +1849,14 @@ def cmd_status(args: argparse.Namespace, box: Box, *, checks_only: bool = False)
                                    "starts at boot" if box.enabled("unbound.service") else "off at boot"))),
             (f"Port {PORT}", "in use" if box.port_free() != (True, True) else "free"),
             ("Config", f"{CONF_FILE} ({owner})"),
-            ("Pi-hole uses", ", ".join(box.upstreams()) or "(no upstream servers)"),
+            ("Pi-hole uses", ", ".join(upstreams) or "(no upstream servers)"),
             ("Record", f"{STATE_FILE} ({state.status})" if state else "none (not installed by this script)"),
         )
         for label, value in rows:
             print(f"  {label:<14}{value}")
         if not active:
+            if any(points_at_unbound(u) for u in upstreams):
+                raise AppError("Pi-hole uses unbound but its service is stopped.")
             return EXIT_OK
     heading("Checks")
     failures = box.unbound_checks()
@@ -1997,7 +2029,7 @@ def cli(argv: list[str] | None = None, sysm: System | None = None) -> int:
     """Run and turn every outcome into the documented exit code."""
     try:
         return main(argv, sysm)
-    except AppError as exc:
+    except (AppError, OSError) as exc:
         error(str(exc))
         return EXIT_ERROR
     except (KeyboardInterrupt, EOFError, Cancelled):

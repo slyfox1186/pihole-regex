@@ -1003,7 +1003,7 @@ Netflix host - Maintainer added it to sign in on Nvidia Shield TV
 | Shows | Evidence | Source |
 | --- | --- | --- |
 | Who runs it | Netflix runs it. TLS certificate subject: `Netflix` | TLS certificate |
-| If blocked | Maintainer's original reason: added the line `nrdp.prod.cloud.netflix.com` | [commit 6420fa3](https://github.com/slyfox1186/pihole-regex/commit/6420fa3) |
+| If blocked | The maintainer recorded a Netflix login requirement on Nvidia Shield TV. | [commit d209548](https://github.com/slyfox1186/pihole-regex/commit/d209548a568a06b0be570b3ac0879abbac9d30e2) |
 | Observed | Looked up by the maintainer's Samsung device and LG TV. Lookups on the maintainer's network, by device type (LG webOS TV): `26` | Pi-hole query log |
 
 Status: The note repeats the maintainer's earlier report.
@@ -1027,7 +1027,7 @@ Netflix host - Maintainer reported it is required for signing in
 | Shows | Evidence | Source |
 | --- | --- | --- |
 | Who runs it | Netflix runs it. TLS certificate subject: `Netflix` | TLS certificate |
-| If blocked | Maintainer's original reason: added the line `win10.prod.http1.netflix.com` | [commit 34a8b8d](https://github.com/slyfox1186/pihole-regex/commit/34a8b8d) |
+| If blocked | The maintainer recorded a Netflix sign-in requirement. | [commit d209548](https://github.com/slyfox1186/pihole-regex/commit/d209548a568a06b0be570b3ac0879abbac9d30e2) |
 
 Status: The note repeats the maintainer's earlier report.
 
@@ -1048,7 +1048,7 @@ Uplynk host - Maintainer added it for Discovery+ playback on Nvidia Shield TV
 
 | Shows | Evidence | Source |
 | --- | --- | --- |
-| If blocked | Maintainer's original reason: added the line `x-default-stgec.uplynk.com` | [commit 28ee6d6](https://github.com/slyfox1186/pihole-regex/commit/28ee6d6) |
+| If blocked | The maintainer recorded a Discovery+ playback requirement on Nvidia Shield TV. | [commit d209548](https://github.com/slyfox1186/pihole-regex/commit/d209548a568a06b0be570b3ac0879abbac9d30e2) |
 
 Status: The note repeats the maintainer's earlier report.
 
@@ -1611,7 +1611,7 @@ anti-AD - Chinese ad-filter list project site - Caught by mmotti's original ad r
 | Shows | Evidence | Source |
 | --- | --- | --- |
 | What it does | Site title. Title of the page the host serves: `anti-AD` | Live web page |
-| Why allowed | mmotti's original regex list blocks it (tested with pihole-FTL). Mmotti's regexes that match it (tested with pihole-FTL): `^ad([sxv]?[0-9]*\|system)` | pihole-FTL test |
+| Why allowed | The second alternative of the original ad rule matches `-ad.` in `anti-ad.net`. | [Historical rule](https://github.com/slyfox1186/pihole-regex/blob/0b382a7/domains/regex-blacklist.sql), tested with pihole-FTL |
 
 ### `www.ad.nl`
 
@@ -1620,7 +1620,7 @@ AD.nl (DPG Media) website - Caught by mmotti's original ad regex
 | Shows | Evidence | Source |
 | --- | --- | --- |
 | Who runs it | DPG Media runs it. TLS certificate subject: `DPG Media Group NV` | TLS certificate |
-| Why allowed | mmotti's original regex list blocks it (tested with pihole-FTL). Mmotti's regexes that match it (tested with pihole-FTL): `^ad([sxv]?[0-9]*\|system)` | pihole-FTL test |
+| Why allowed | The second alternative of the original ad rule matches `.ad.` in `www.ad.nl`. | [Historical rule](https://github.com/slyfox1186/pihole-regex/blob/0b382a7/domains/regex-blacklist.sql), tested with pihole-FTL |
 
 ### `beacons-npa.gov.uk`
 
@@ -1638,7 +1638,7 @@ Jamaica government host - Maintainer described it as the Tax Administration Jama
 
 | Shows | Evidence | Source |
 | --- | --- | --- |
-| Why allowed | Matches this repo's ad block regex. This repo's block regexes that match it (tested with pihole-FTL): `adv[0-9]*` | pihole-FTL test |
+| Why allowed | The ad rule matches the `.ads.` label in this hostname. | [Ad rule](../domains/regex-blacklist.sql#L5), tested with pihole-FTL |
 | What it does | Maintainer's original line: added the line `mytaxes.ads.taj.gov.jm -- Tax Administration Jamaica taxpayer portal - Caught by the ad regex` | [commit d93c6dd](https://github.com/slyfox1186/pihole-regex/commit/d93c6dd) |
 
 ### `webmail.adv.oabsp.org.br`
@@ -1647,7 +1647,7 @@ OAB Sao Paulo webmail - Caught by the ad regex
 
 | Shows | Evidence | Source |
 | --- | --- | --- |
-| Why allowed | Matches this repo's ad block regex. This repo's block regexes that match it (tested with pihole-FTL): `adv[0-9]*` | pihole-FTL test |
+| Why allowed | The ad rule matches the `.adv.` label in this hostname. | [Ad rule](../domains/regex-blacklist.sql#L5), tested with pihole-FTL |
 | What it does | Site title. Title of the page the host serves: `Webmail` | Live web page |
 
 ### `pixel-by-labcorp.zendesk.com`
@@ -2249,7 +2249,6 @@ Tencent static file host (China) - No list in this collection blocks it now; Blo
 
 | Shows | Evidence | Source |
 | --- | --- | --- |
-| Who runs it | Tencent certificate (Chinese company name). TLS certificate subject: `E8` | TLS certificate |
 | Why allowed | Block List Project malware list. Block List Project lists that contain it: `malware` | Block List Project archive |
 | Observed | Not blocked by this collection. Checked 2026-11-21 against every adlist in `adlists.txt`; none contains it. Block List Project was dropped on 2026-11-13. | Gravity check |
 
@@ -3568,7 +3567,7 @@ Google hosts calendar, docs, home, inbox, clients, mail, meet, pay, photos, site
 | Observed | Seen on the maintainer's network: `mail.google.com` | Pi-hole query log |
 
 <details>
-<summary>Hosts this rule covers, checked one by one (22)</summary>
+<summary>Hosts this rule covers, checked one by one (21)</summary>
 
 | Host | DNS | Named in a source | Lookups on the maintainer's network |
 | --- | --- | --- | --- |
@@ -3577,7 +3576,6 @@ Google hosts calendar, docs, home, inbox, clients, mail, meet, pay, photos, site
 | `clients1.google.com` | NOERROR | [anudeepND/whitelist (GitHub)](https://raw.githubusercontent.com/anudeepND/whitelist/master/domains/whitelist.txt) | 1 |
 | `clients5.google.com` | NOERROR | [anudeepND/whitelist (GitHub)](https://raw.githubusercontent.com/anudeepND/whitelist/master/domains/whitelist.txt) | 0 |
 | `clients6.google.com` | NOERROR | [anudeepND/whitelist (GitHub)](https://raw.githubusercontent.com/anudeepND/whitelist/master/domains/whitelist.txt) | 60 |
-| `dns.google.com` | NOERROR | no | 0 |
 | `docs.google.com` | NOERROR | no | 2 |
 | `home.google.com` | NOERROR | no | 0 |
 | `inbox.google.com` | NOERROR | no | 65 |
@@ -4137,7 +4135,7 @@ GitHub - github.com, github.io and github.githubassets.com
 | `github.githubassets.com` | NOERROR | no | 60 |
 | `github.io` | NOERROR | [anudeepND/whitelist (GitHub)](https://raw.githubusercontent.com/anudeepND/whitelist/master/domains/whitelist.txt) | 0 |
 
-- github.com: DNS NOERROR; named in https://raw.githubusercontent.com/anudeepND/whitelist/master/domains/optional-list.txt, https://raw.githubusercontent.com/anudeepND/whitelist/master/README.md, https://raw.githubusercontent.com/anudeepND/whitelist/master/domains/whitelist.txt, https://github.com/hagezi/dns-blocklists/issues/1216, https://github.com/hagezi/dns-blocklists/issues/995, https://github.com/hagezi/dns-blocklists/issues/309, https://github.com/hagezi/dns-blocklists/issues/309, https://perflyst.github.io/PiHoleBlocklist/SmartTV.txt, https://raw.githubusercontent.com/Perflyst/PiHoleBlocklist/master/SmartTV-AGH.txt, https://discourse.pi-hole.net/raw/212; 1506 lookups on the maintainer's network
+- github.com: DNS NOERROR; named in https://raw.githubusercontent.com/anudeepND/whitelist/master/domains/optional-list.txt, https://raw.githubusercontent.com/anudeepND/whitelist/master/README.md, https://raw.githubusercontent.com/anudeepND/whitelist/master/domains/whitelist.txt, https://github.com/hagezi/dns-blocklists/issues/1216, https://github.com/hagezi/dns-blocklists/issues/995, https://github.com/hagezi/dns-blocklists/issues/309, https://perflyst.github.io/PiHoleBlocklist/SmartTV.txt, https://raw.githubusercontent.com/Perflyst/PiHoleBlocklist/master/SmartTV-AGH.txt, https://discourse.pi-hole.net/raw/212; 1506 lookups on the maintainer's network
 
 </details>
 
@@ -4690,8 +4688,8 @@ LG Channels app launch hosts (aic reported to HaGeZi) and their eic/kic regional
 <details>
 <summary>Hosts this rule covers, checked one by one (6)</summary>
 
-- aic.cdplauncher.lgtvcommon.com: DNS NOERROR; not named in the sources fetched; 0 lookups on the maintainer's network; would be blocked by this repo's deny regex
-- aic.lgchhomeapp.lgtvcommon.com: DNS NOERROR; not named in the sources fetched; 0 lookups on the maintainer's network; would be blocked by this repo's deny regex
+- aic.cdplauncher.lgtvcommon.com: DNS NOERROR; named in [HaGeZi #11544](https://github.com/hagezi/dns-blocklists/issues/11544); 0 lookups on the maintainer's network; would be blocked by this repo's deny regex
+- aic.lgchhomeapp.lgtvcommon.com: DNS NOERROR; named in [HaGeZi #11544](https://github.com/hagezi/dns-blocklists/issues/11544); 0 lookups on the maintainer's network; would be blocked by this repo's deny regex
 - eic.cdplauncher.lgtvcommon.com: DNS NOERROR; not named in the sources fetched; 0 lookups on the maintainer's network; would be blocked by this repo's deny regex
 - eic.lgchhomeapp.lgtvcommon.com: DNS NOERROR; not named in the sources fetched; 0 lookups on the maintainer's network; would be blocked by this repo's deny regex
 - kic.cdplauncher.lgtvcommon.com: DNS NOERROR; not named in the sources fetched; 0 lookups on the maintainer's network; would be blocked by this repo's deny regex
@@ -4699,7 +4697,7 @@ LG Channels app launch hosts (aic reported to HaGeZi) and their eic/kic regional
 
 </details>
 
-Note: Decision 2026-11-14: added. Only the aic hosts were reported; the eic and kic names are the same hosts for other regions. No list classifies any of them as tracking, so allowing them costs no privacy.
+The November 14 exception includes the two reported `aic` hosts and their `eic` and `kic` variants. The report only documents the `aic` hosts.
 
 ## RegEx blocklist: `regex-blacklist.sql` (27 entries)
 
@@ -4793,7 +4791,7 @@ ViperSoftX malware command servers - The 11 of its 50 generated names whose subd
 | Shows | Evidence | Source |
 | --- | --- | --- |
 | What it does | The malware's PowerShell builds these names: "@("wmail", "fairu", "bideo", "privatproxy", "ahoravideo")" | [chris.partridge.tech](https://chris.partridge.tech/2022/evolution-of-vipersoftx-dga/) |
-| Scope | Expands to 50 names | Test corpus |
+| Scope | The rule retains 11 of the original 50 names. HaGeZi covers the other 39. | November 22 Gravity check |
 | Observed | Narrowed on 2026-11-22. `pihole -q` on a subdomain of each name showed HaGeZi Threat Intelligence Feeds (and HaGeZi Multi PRO) block 39 of the 50 with all subdomains; the rule keeps the other 11 | Direct check |
 
 ### `^analytics?[_.-]`
@@ -4863,7 +4861,7 @@ lgtvcommon.com - Perflyst's Smart TV rules block it; guide-data and LG Channels 
 
 | Shows | Evidence | Source |
 | --- | --- | --- |
-| Context | Perflyst's Smart TV regex list has the same rule: "(^\|\.)lgtvcommon\.com" | [perflyst.github.io](https://perflyst.github.io/PiHoleBlocklist/regex.list) |
+| Context | Perflyst lists a similar pattern without the end anchor "(^\|\.)lgtvcommon\.com" | [perflyst.github.io](https://perflyst.github.io/PiHoleBlocklist/regex.list) |
 | Observed | Seen on the maintainer's network: `eic.recommend.lgtvcommon.com` | Pi-hole query log |
 
 Note: Decision 2026-11-14: kept. HaGeZi #11544 (2026-09-23) keeps recommend, cdpbeacon and other lgtvcommon.com tracking hosts blocked; the guide-data and LG Channels hosts are allowed by regex-whitelist.
@@ -4915,7 +4913,6 @@ samsungqbe.com and its subdomains - Blocks Samsung service hosts; TV Plus and on
 | Shows | Evidence | Source |
 | --- | --- | --- |
 | Observed | Seen on the maintainer's network: `osb-krsvc-v2.samsungqbe.com` | Pi-hole query log |
-| Observed | Seen on the maintainer's network: `1070` | Pi-hole query log |
 
 Note: Decision 2026-11-14: kept. The maintainer chose to keep it. It blocks the Samsung device's osb-*-v2 lookups (about 1,900 since 2026-11-12); if TV Plus or sign-in misbehaves, check this rule first.
 
@@ -4936,7 +4933,7 @@ smartshare.lgtvsdp.com - Perflyst's Smart TV rules block it
 
 | Shows | Evidence | Source |
 | --- | --- | --- |
-| Context | Perflyst's Smart TV regex list has the same rule: "(^\|\.)smartshare\.lgtvsdp\.com" | [perflyst.github.io](https://perflyst.github.io/PiHoleBlocklist/regex.list) |
+| Context | Perflyst lists a similar pattern without the end anchor "(^\|\.)smartshare\.lgtvsdp\.com" | [perflyst.github.io](https://perflyst.github.io/PiHoleBlocklist/regex.list) |
 | Observed | smartshare.lgtvsdp.com DNS status on 2026-11-13. DNS status `smartshare.lgtvsdp.com`: `NOERROR` | DNS lookup |
 
 ### `^[a-z0-9]+\.ssm[1-2]?\.internet\.sony\.tv$`

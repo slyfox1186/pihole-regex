@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import re
@@ -46,17 +47,12 @@ class Entry:
 
 def parse_entries(path: Path) -> list[Entry]:
     entries: list[Entry] = []
-    text = path.read_text(errors="replace")
-    for line_no, raw in enumerate(text.splitlines(), 1):
-        line = raw.strip("\n")
-        if not line.strip():
+    text = path.read_text(encoding="utf-8-sig")
+    # splitlines() would consume vertical tabs and other hidden separators.
+    for line_no, raw in enumerate(text.split("\n"), 1):
+        if not raw.strip(" \t") or raw.lstrip(" \t").startswith("#"):
             continue
-        if line.lstrip().startswith("#"):
-            continue
-        if " -- " in line:
-            pattern, comment = line.split(" -- ", 1)
-        else:
-            pattern, comment = line, ""
+        pattern, _, comment = raw.partition(" -- ")
         entries.append(
             Entry(
                 file=path,
@@ -121,7 +117,8 @@ class FtlUnavailable(Exception):
 
 
 def ftl_compile_error(pattern: str) -> str | None:
-    """Compile with Pi-hole FTL's own engine; return its message if the regex is invalid.
+    """
+    Compile with Pi-hole FTL's own engine and return its message for invalid regexes.
 
     `pihole-FTL regex-test` exits 0 (match) or 2 (no match) after printing
     "Compiled regex filter", and exits 1 with "Invalid regex" when compiling fails.
@@ -158,7 +155,7 @@ def ftl_self_test() -> None:
 def hostname_problem(name: str) -> str | None:
     if len(name) > 253:
         return "longer than 253 characters"
-    labels = name.lower().split(".")
+    labels = name.split(".")
     if len(labels) < 2:
         return "has no top-level domain"
     for label in labels:
@@ -171,19 +168,17 @@ def hostname_problem(name: str) -> str | None:
 
 
 def current_user_agent() -> str:
-    """USER_AGENT with the Firefox version Mozilla currently ships, so it never goes stale.
-
-    Falls back to USER_AGENT when Mozilla's version feed cannot be read, because a stale
-    version number must not stop the TLD check.
-    """
+    """Prefer the configured browser identity before consulting Mozilla's release feed."""
+    if configured := os.environ.get("USER_AGENT"):
+        return configured
     request = urllib.request.Request(FIREFOX_VERSIONS_URL, headers={"User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(request, timeout=15) as response:
             latest = json.load(response)["LATEST_FIREFOX_VERSION"]
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError):
         return USER_AGENT
     major = str(latest).split(".", 1)[0]
-    if not major.isdigit():
+    if not major.isascii() or not major.isdigit():
         return USER_AGENT
     return re.sub(r"rv:\d+\.0\) Gecko/20100101 Firefox/\d+\.0", f"rv:{major}.0) Gecko/20100101 Firefox/{major}.0", USER_AGENT)
 
@@ -193,7 +188,7 @@ def fetch_iana_tlds() -> set[str]:
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             text = response.read().decode("ascii", "replace")
-    except OSError as exc:
+    except (OSError, http.client.HTTPException) as exc:
         raise SystemExit(f"--check-tlds: could not download {IANA_TLDS_URL}: {exc}") from exc
     tlds = {line.strip().lower() for line in text.splitlines() if line.strip() and not line.startswith("#")}
     if len(tlds) < 100:
@@ -203,14 +198,14 @@ def fetch_iana_tlds() -> set[str]:
 
 def pcre2grep_matches(pattern: str, subjects: list[str]) -> tuple[int, list[str], str]:
     proc = subprocess.run(
-        ["pcre2grep", "-n", pattern],
+        ["pcre2grep", "-in", "--", pattern],
         input="\n".join(subjects) + "\n",
         text=True,
         capture_output=True,
         check=False,
     )
-    if proc.returncode == 2:
-        return proc.returncode, [], proc.stderr.strip()
+    if proc.returncode not in (0, 1):
+        return 2, [], proc.stderr.strip() or f"pcre2grep exited with {proc.returncode}"
 
     matches: list[str] = []
     for line in proc.stdout.splitlines():
@@ -240,7 +235,16 @@ def main() -> int:
     warnings: list[str] = []
     exceptions: list[str] = []
 
-    lists = {name: parse_entries(args.domains_dir / file) for name, file in LIST_NAMES.items()}
+    lists = {}
+    for name, file in LIST_NAMES.items():
+        path = args.domains_dir / file
+        try:
+            lists[name] = parse_entries(path)
+        except (OSError, UnicodeError) as exc:
+            print(f"Cannot read {path}: {exc}", file=sys.stderr)
+            return 2
+        if not lists[name]:
+            errors.append(f"{file}: no entries to install")
     have_ftl = shutil.which("pihole-FTL") is not None
     if have_ftl:
         try:
@@ -261,7 +265,7 @@ def main() -> int:
     # 1) Control/non-printable characters
     for name, entries in lists.items():
         for entry in entries:
-            bad = list(iter_control_chars(entry.pattern + entry.comment))
+            bad = list(iter_control_chars(entry.raw))
             if bad:
                 preview = entry.pattern.encode("unicode_escape").decode("ascii")
                 errors.append(
@@ -279,6 +283,12 @@ def main() -> int:
             locs = ", ".join(f"{e.file.name}:{e.line_no}" for e in group)
             warnings.append(f"Duplicate pattern in {name}: {pat} ({locs})")
 
+    allowed = {e.pattern: e.line_no for e in lists["exact_whitelist"]}
+    for entry in lists["exact_blacklist"]:
+        if entry.pattern in allowed:
+            warnings.append(f"{entry.file.name}:{entry.line_no}: {entry.pattern} also appears in "
+                            f"exact-whitelist.sql:{allowed[entry.pattern]}")
+
     # 2b) Exact entries must be hostnames Pi-hole can ever be asked for
     tlds = fetch_iana_tlds() if args.check_tlds else set()
     for name in ("exact_whitelist", "exact_blacklist"):
@@ -294,6 +304,9 @@ def main() -> int:
     # 3) Regex compile check + suspicious heuristics
     for name in ("regex_whitelist", "regex_blacklist"):
         for entry in lists[name]:
+            if not entry.pattern.isascii() or any(ch.isspace() for ch in entry.pattern):
+                errors.append(f"{entry.file.name}:{entry.line_no}: check regex text and the ' -- ' comment separator")
+                continue
             # FTL's own compile is authoritative; the text scan only runs without it.
             if not have_ftl and TRE_BAD_EXTENSION.search(entry.pattern):
                 errors.append(
@@ -336,6 +349,7 @@ def main() -> int:
         for entry in lists["regex_blacklist"]:
             rc, matches, err = pcre2grep_matches(entry.pattern, exact_wl)
             if rc == 2:
+                errors.append(f"{entry.file.name}:{entry.line_no}: cannot check exact allows: {err}")
                 continue
             if matches:
                 # An exact allow inside a regex deny is how Pi-hole carves out an
@@ -348,6 +362,7 @@ def main() -> int:
         for entry in lists["regex_whitelist"]:
             rc, matches, err = pcre2grep_matches(entry.pattern, exact_bl)
             if rc == 2:
+                errors.append(f"{entry.file.name}:{entry.line_no}: cannot check exact blocks: {err}")
                 continue
             if matches:
                 sample = ", ".join(matches[:5])

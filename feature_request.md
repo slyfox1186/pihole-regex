@@ -1,8 +1,8 @@
 ---
 name: Feature request
 about: Suggest an idea for this project
-title: "[FALSE_POSITIVE]"
-labels: bug
+title: "[Feature request]"
+labels: enhancement
 assignees: slyfox1186
 
 ---
