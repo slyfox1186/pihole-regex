@@ -34,6 +34,7 @@
 ^connectivitycheck\.(android|gstatic)\.com$ -- Android internet connectivity check
 ^crl[3-4]\.digicert\.com$ -- DigiCert certificate revocation lists (CRL) - Apple lists them for certificate validation
 ^(csp|devicelistenerprod)\.microsoft\.com$ -- Microsoft hosts csp and devicelistenerprod.microsoft.com - Purpose unverified
+^[^.]+\.cws\.conviva\.com$ -- Conviva - Roku users report Paramount+ video playback needs hosts one level below cws.conviva.com
 ^d(27xxe7juh1us6|2gatte9o95jao|3a3ewgd1iewwz|3ag4hukkh62yn|83eunklitikj)\.cloudfront\.net$ -- Five CloudFront hosts - The Pi-hole forum lists one for Signal; the rest are unverified
 ^(app|meta|pubsub|status|tvdb2|www)\.plex\.tv$|^pubsub\.plex\.bz$ -- Plex hosts app, meta, pubsub, status, tvdb2 and www.plex.tv, and pubsub.plex.bz
 (\.|^)dataplicity\.com$ -- Dataplicity - Remote access to Raspberry Pi and other devices (dataplicity.com and subdomains)

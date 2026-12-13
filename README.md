@@ -1,78 +1,18 @@
 # Pi-hole® v6+ FTLDNS: Advanced Filter Collection
-- Maximize the efficiency of your Pi-hole setup with our extensive collection of Regular Expressions (RegEx) and Exact Match filters. Designed to block a broad range of domains effectively, our filters simplify your blocking strategy by minimizing the need for numerous individual entries. Additionally, this repository includes customizable Exact Match filters for precise domain blocking, tools to facilitate the easy management of Adlist Group entries, and a script that sets up unbound as Pi-hole's own recursive DNS resolver.
 
-## Last updated on 11.29.2026
+This collection combines subscribed blocklists with exact and regular expression filters for [Pi-hole](https://pi-hole.net/). The included scripts manage the lists and can set up Unbound as a local recursive DNS resolver.
 
-Added `chat.z.ai` to the exact allowlist for access to Z.ai chat.
+## December 13, 2026 update
 
-## Updated on 11.22.2026:
-We checked every entry in the RegEx and Exact lists against the adlists, and removed the ones the adlists already handle. Nothing new gets through, and your Pi-hole has a little less to load.
+The Paramount+ filters add four exact exceptions, including `tags.tiqcdn.com` for saving playback position. A Conviva rule allows hosts one level below `cws.conviva.com` across streaming services.
 
-- Removed 9 Exact blocks that the adlists already block: eight Samsung TV hosts under `samsungcloudsolution.com` (including `vdterms.samsungcloudsolution.com`) and LinkedIn's `snap.licdn.com`.
-- Shortened the RegEx block rule for the ViperSoftX malware. HaGeZi's lists already block 39 of its 50 domains, so the rule now lists only the other 11.
-- Stopped allowing 5 tracking hosts that several adlists block (Akamai, Adobe and mParticle analytics, a Microsoft tracking host, and a widget host listed for Fox News). If one of them was holding up something you use, add it back to your own allowlist with `pihole allow <domain>`.
-- Every other allow entry stays, including the ones no list blocks today. They protect services like Microsoft sign-in, Apple updates and Xbox Live in case a list starts blocking them later.
+Four exact blocks come from a community Roku list. Their effect on other devices is unverified. If playback fails, check the [affected hosts](docs/domain-notes-sources.md#2026-12-13) in your Pi-hole query log.
 
-To get these changes, run `sudo python3 pi.py -a`. Entries you added yourself are never touched. The details for every change are in [docs/domain-notes-sources.md](docs/domain-notes-sources.md).
-
-`pihole_admin.py` moved into the `scripts` folder with the other scripts. Run it as `sudo python3 scripts/pihole_admin.py`.
-
-The [sources page](docs/domain-notes-sources.md) is easier to read: a contents list at the top, and one small table of evidence per entry.
-
-## Updated on 11.21.2026:
-This update makes the collection lighter and easier on your Pi-hole. Most of the work removes overlap: several lists and rules were already covered by HaGeZi Multi PRO, the main list in this collection. The core protection against ads, trackers, malware and phishing (HaGeZi Multi PRO, HaGeZi Threat Intelligence Feeds and the Firebog lists) stays in place.
-
-- Gravity is about 3.5 million entries smaller. The HaGeZi DGA, Gambling, URL Shortener and Referral lists from the 11.14 update are no longer part of the default set. They are specialty lists that HaGeZi offers for specific needs, such as strict security or family filtering, and they make gravity updates much heavier on smaller devices. If you want any of them, you can add them yourself from [HaGeZi's page](https://github.com/hagezi/dns-blocklists).
-- Removed the HaGeZi native LG webOS, Roku and TikTok lists and the FadeMind UncheckyAds list. HaGeZi Multi PRO already includes their domains, so this does not change what gets blocked.
-- Removed Perflyst's Fire TV, Android tracking and Session Replay lists, which have not been updated since 2023 or earlier. HaGeZi Multi PRO covers most of their domains. Perflyst's Smart TV list stays.
-- Tidied the RegEx and Exact blocklists. 54 entries were removed, most of them because the adlists already block them or because they no longer match any active domain. The general `count`, `pixel` and `mads` rules were also retired, since they sometimes caught ordinary websites.
-- The Google allow rule no longer covers `dns.google.com`, so HaGeZi's encrypted DNS list can do its job.
-- Updated the descriptions of several allow entries so they name the list that blocks each domain today. No allow entries were removed.
-
-To get these changes, run `sudo python3 adlist.py` (it removes the lists that left the collection and offers to update gravity), then `sudo python3 pi.py -a`. Lists and entries you added yourself are never touched. The details and sources for every change are in [docs/domain-notes-sources.md](docs/domain-notes-sources.md).
-
-## Updated on 11.14.2026:
-Every entry now has a description that says what the domain is and what it does, backed by sources you can check in [docs/domain-notes-sources.md](docs/domain-notes-sources.md). While checking every entry we also fixed four rules:
-
-- Twitch extensions work again. A blocked Twitch server turned out to be the one that loads every extension, not an ad server.
-- The LG Channels app on LG TVs can start again. Two LG services it needs were blocked; LG's tracking services stay blocked.
-- Removed the allow for `pagecdn.io`. That domain no longer hosts code libraries and now sends visitors somewhere else.
-- Fixed a rule so Apple's Swift Playgrounds downloads are allowed.
-
-To get these changes, run `sudo python3 pi.py -a`. It also updates the descriptions on entries it manages.
-
-New: `unbound.py` sets up Pi-hole's own recursive DNS resolver for you, following Pi-hole's official guide, and can remove it completely. See [Recursive DNS with unbound](#recursive-dns-with-unbound-optional).
-
-## Updated on 11.13.2026:
-This update is a full review of every domain in these lists. Companies move their services to new servers over time, so an entry that was right when it was added can fall out of date. We checked each one against how things work today and brought the lists up to date:
-
-- Retired six blocklists whose author stopped maintaining them. The other malware and scam lists stay in place.
-- Tightened an allow rule so a group of websites linked to a 2024 attack on websites is now blocked.
-- Now blocks more ad and tracking services, including a few that the other lists in this collection were not catching.
-- Removed blocks that affected a Windows Update service, LG TV updates and apps, the LG ThinQ app, some smart home appliances, county property records and sports scores.
-- Removed entries for websites that no longer exist and improved the entry descriptions.
-- Removed three broad rules that blocked college student portals, Maryland's unemployment website and other sites whose names start with `banner`, `beacon` or `affiliate`.
-- Stopped blocking Brazilian law firm websites (`.adv.br`), the Jamaica tax portal and CCleaner's update server.
-- Now blocks Microsoft Office telemetry that an older allow entry let through.
-
-To get these changes, download fresh copies of `pi.py` and `adlist.py` with the `curl` commands below, then run `sudo python3 pi.py -a` and `sudo python3 adlist.py`. The new `pi.py` also updates the descriptions on entries it manages.
-
-## Updated on 11.12.2026:
-- Full audit of all five lists. Four allowlist regexes that Pi-hole could never load (they used lookaheads, which Pi-hole's regex engine does not support) were removed or rewritten
-- Removed blocks that broke real services: YouTube playback and embeds, the whole `.xyz` domain, catch-all rules for Amazon AWS load balancers and US API endpoints, Snapchat, Steam sign-in, Prime Video, Philips Hue setup, LG and Samsung TV cover art, sign-in and updates
-- Removed allow rules that reopened ads, trackers and phishing (`accounts.` on any domain, the Microsoft catch-all, Yahoo and Algolia analytics)
-- Adlists: added HaGeZi Multi PRO, replaced the retired URLhaus hostfile with its malware-filter mirror, and dropped lists that were stale, duplicated or made for AdGuard Home, including the Block List Project YouTube list, which blocked YouTube's video servers
-- `pi.py` and `adlist.py` were rebuilt: an interactive menu, command-line options for every task, previews before any change, and color help (`--help`)
-- `adlist.py` can now remove one, several or all of its adlists, and turn them off or on
-- Neither script needs any pip packages anymore
-
-## Quick Links
-- **[Pi-hole Official Website](https://pi-hole.net/)** - Your starting point for Pi-hole setup and documentation.
+See [how to update the filters](#regex-and-exact-lists) or browse the [change history](docs/domain-notes-sources.md#change-history).
 
 ## Filter Lists Overview
-Our expertly curated filter lists are tailored to bolster your Pi-hole's domain blocking capabilities. Each list is focused on eliminating specific types of unwanted content, offering a more refined and efficient filtering approach:
 
-| Script Name         | Access Link                                                                                     |
+| Filter list         | Access link                                                                                     |
 |---------------------|-------------------------------------------------------------------------------------------------|
 | Adlists             | [View](https://raw.githubusercontent.com/slyfox1186/pihole-regex/main/domains/adlists.txt)       |
 | Exact Whitelist     | [View](https://raw.githubusercontent.com/slyfox1186/pihole-regex/main/domains/exact-whitelist.sql) |

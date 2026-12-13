@@ -16,9 +16,9 @@ quote was confirmed on the live page that day. If a quote is no longer on a page
 - [How the evidence was gathered](#how-the-evidence-was-gathered)
 - [Change history](#change-history)
 - [Open questions](#open-questions)
-- [Exact allowlist: exact-whitelist.sql (283 entries)](#exact-allowlist-exact-whitelistsql-283-entries)
-- [Exact blocklist: exact-blacklist.sql (20 entries)](#exact-blocklist-exact-blacklistsql-20-entries)
-- [RegEx allowlist: regex-whitelist.sql (83 entries)](#regex-allowlist-regex-whitelistsql-83-entries)
+- [Exact allowlist: exact-whitelist.sql (287 entries)](#exact-allowlist-exact-whitelistsql-287-entries)
+- [Exact blocklist: exact-blacklist.sql (24 entries)](#exact-blocklist-exact-blacklistsql-24-entries)
+- [RegEx allowlist: regex-whitelist.sql (84 entries)](#regex-allowlist-regex-whitelistsql-84-entries)
 - [RegEx blocklist: regex-blacklist.sql (27 entries)](#regex-blocklist-regex-blacklistsql-27-entries)
 - [Adlists: adlists.txt (32 lists)](#adlists-adliststxt-32-lists)
 
@@ -43,6 +43,16 @@ observations: a name that returned NXDOMAIN may come back, and a rule with no cu
 ## Change history
 
 Newest first. Each change names the evidence behind it.
+
+### 2026-12-13
+
+The [Paramount+ community list for Roku](https://gist.github.com/ozankiratli/801ba17705e7f2a904d2e443af5a64f8#paramount) supplied the candidates. We checked each unique hostname with `pihole -q --all` against the 32 subscriptions in `adlists.txt`. Six required hosts already resolved without exceptions and five proposed blocks were already covered. The tables below record the nine additions.
+
+The effects of blocking `availability-fastly.syncbak-mediastore-cedexis.cbsaavideo.com`, `cdn.privacy.paramount.com`, `vod-gcs-google.cbsaavideo.com` and `vod-gcs-qwilt.cbsaavideo.com` on playback and privacy controls remain unverified. The Conviva exception applies to any app using a matching host. The Disney+ exact exception remains available for installations using only the exact lists.
+
+### 2026-11-29
+
+Added `chat.z.ai` for Z.ai chat.
 
 ### 2026-11-22
 
@@ -179,7 +189,16 @@ Entries whose purpose is still unverified, or that need a decision.
 | RegEx blocklist | `^[a-z0-9]+\.ssm[1-2]?\.internet\.sony\.tv$` | Sony TV hosts under ssm*.internet.sony.tv (the ssm hosts themselves stay reachable) | What the per-device subdomains do is unverified; Perflyst deliberately does not block the ssm hosts. |
 | RegEx blocklist | `(\.\|^)tvinteractive\.tv$` | tvinteractive.tv - Perflyst's Smart TV rules block it | Perflyst gives no description; the old note said Vizio Inscape viewing data. |
 
-## Exact allowlist: `exact-whitelist.sql` (283 entries)
+## Exact allowlist: `exact-whitelist.sql` (287 entries)
+
+### Paramount+ exceptions
+
+| Host | List comment | [December 13 checks](#2026-12-13) |
+| --- | --- | --- |
+| `cbsinteractive.hb.omtrdc.net` | Paramount+ - Roku users report video playback needs this host | Four project lists blocked it, including HaGeZi Multi PRO via `hb.omtrdc.net`. |
+| `saa.cbsi.com` | Paramount+ - Listed as a main service host in the Roku community guide | Frogeye, AdGuard DNS and EasyPrivacy blocked it. |
+| `saa.paramountplus.com` | Paramount+ - Listed as a main service host in the Roku community guide | Frogeye, AdGuard DNS and EasyPrivacy blocked it. |
+| `tags.tiqcdn.com` | Paramount+ - Pi-hole users report that blocking this host prevents saving playback position | Four project lists blocked it. A Samsung TV requested it alongside `player-services.paramountplus.com` on two dates. [Pi-hole user reports](https://www.reddit.com/r/pihole/comments/1nlwshz/paramount_isnt_remembering_progress_with_pihole/) also link it to resume failures. |
 
 ### `arc.msn.com`
 
@@ -2812,7 +2831,16 @@ AdGuard DNS server - HaGeZi's DoH list blocks it; iPhones with an AdGuard DNS pr
 | Observed | Name and address. DNS answer `94.140.14.49`; the TLS certificate is domain-validated (`CN=*.d.adguard-dns.com`), so it does not name the owner | TLS certificate |
 | Observed | Maintainer's iPhone. The phone uses an AdGuard DNS profile and asks the network only for this name. From 2026-11-14 20:56, when the DoH list was added, Pi-hole blocked it 1,010 times and photos in Messages stayed on "loading" on home Wi-Fi while they loaded on cellular. Allowing it on 2026-11-15 fixed the photos. | Direct check |
 
-## Exact blocklist: `exact-blacklist.sql` (20 entries)
+## Exact blocklist: `exact-blacklist.sql` (24 entries)
+
+### Paramount+ block suggestions
+
+| Host | List comment | [December 13 checks](#2026-12-13) |
+| --- | --- | --- |
+| `availability-fastly.syncbak-mediastore-cedexis.cbsaavideo.com` | Paramount+ - Community block suggestion for Roku - Playback impact unverified | No list match. DNS returned a Fastly address. |
+| `cdn.privacy.paramount.com` | Paramount+ - Community block suggestion for Roku - Privacy settings impact unverified | No list match. The CNAME was `isgprivacy.cbsi.map.fastly.net`. |
+| `vod-gcs-google.cbsaavideo.com` | Paramount+ - Community block suggestion for Roku - Playback impact unverified | No list match. The CNAME ended in `cbsivideo.com`. |
+| `vod-gcs-qwilt.cbsaavideo.com` | Paramount+ - Community block suggestion for Roku - Playback impact unverified | No list match. The CNAME chain included `rspcdn.net`. |
 
 ### `aic.api.lgtviot.com`
 
@@ -3031,7 +3059,13 @@ Microsoft Azure IoT Hub instance named 'nevoai' - Customer unverified (old note:
 
 Status: Purpose unverified. Azure IoT Hub names do not show the customer.
 
-## RegEx allowlist: `regex-whitelist.sql` (83 entries)
+## RegEx allowlist: `regex-whitelist.sql` (84 entries)
+
+### Paramount+ Conviva rule
+
+| Pattern | List comment | [December 13 checks](#2026-12-13) |
+| --- | --- | --- |
+| `^[^.]+\.cws\.conviva\.com$` | Conviva - Roku users report Paramount+ video playback needs hosts one level below cws.conviva.com | HaGeZi Multi PRO blocks `conviva.com` and its subdomains. FTL matched `ipv4.cws.conviva.com` and rejected both `cws.conviva.com` and `probe.sub.cws.conviva.com`. |
 
 ### `(\.|^)1drv\.ms$`
 

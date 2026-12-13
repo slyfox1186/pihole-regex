@@ -24,6 +24,7 @@ bit.ly -- Bitly - URL shortener
 bitcoin.org -- Bitcoin project website - Prigent's cryptojacking list (Firebog) blocks it
 bufferapp.com -- Buffer - Social media management (redirects to buffer.com)
 bugmenot.com -- BugMeNot - Shared logins for sites that force sign-up
+cbsinteractive.hb.omtrdc.net -- Paramount+ - Roku users report video playback needs this host
 cdn.samsungcloudsolution.com -- Samsung TV - System update check
 chat.signal.org -- Signal messenger host - Pi-hole users list it for Signal
 chat.z.ai -- Z.ai chat website
@@ -176,6 +177,8 @@ res-1.cdn.office.net -- Microsoft 365 CDN host - Microsoft lists *.cdn.office.ne
 res.cloudinary.com -- Cloudinary host - Listed in anudeep's allowlist
 rover.ebay.com -- eBay-run host (rover.ebay.com)
 s.mzstatic.com -- Apple static content host - Apple Music tracks fail without it; Apple lists it for Classroom
+saa.cbsi.com -- Paramount+ - Listed as a main service host in the Roku community guide
+saa.paramountplus.com -- Paramount+ - Listed as a main service host in the Roku community guide
 scontent.fgdl5-1.fna.fbcdn.net -- Facebook (Meta) host - Pi-hole users list it for Facebook
 sdk.split.io -- Split.io host - The MyFitnessPal app cannot log in without it
 sdn.geekzu.org -- Geekzu public library CDN (China) - A tested jQuery file matched the official copy
@@ -218,6 +221,7 @@ t.co -- t.co - X (Twitter) domain
 t.paydaythegame.com -- PAYDAY 3 host - Maintainer reported the game needs it to load saved profiles
 t0.ssl.ak.dynamic.tiles.virtualearth.net -- Microsoft Bing Maps host - Covered by Windows' Maps endpoint list
 t0.ssl.ak.tiles.virtualearth.net -- Microsoft Bing Maps host - Covered by Windows' Maps endpoint list
+tags.tiqcdn.com -- Paramount+ - Pi-hole users report that blocking this host prevents saving playback position
 tcr9i.chat.openai.com -- OpenAI ChatGPT - Service host the maintainer added for the ChatGPT desktop app
 teams.office.com -- Microsoft Teams (redirects to teams.microsoft.com)
 thetvdb.com -- TheTVDB - TV series metadata used by Plex
