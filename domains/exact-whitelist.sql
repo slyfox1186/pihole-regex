@@ -1,7 +1,7 @@
 7ba3f64df98de730df38846b54ecfbdf7f61f80f.cws.conviva.com -- Conviva host - Maintainer reported Disney+ watch history needs it
 adverts.ie -- Adverts.ie website - Caught by mmotti's original advert regex
 aic-ngfts.lge.com -- LG webOS TV - LG Content Store cover art; HaGeZi issue #309 reports cover art breaks when blocked
-analytics.dev.azure.com -- Microsoft Azure DevOps Analytics OData endpoint - Caught by the analytics regex
+analytics.dev.azure.com -- Microsoft Azure DevOps Analytics OData endpoint - Caught by the analytics regex until 12.14.2026
 android.clients.google.com -- Google host - Pi-hole users list it for the Google Play Store
 anti-ad.net -- anti-AD - Chinese ad-filter list project site - Caught by mmotti's original ad regex
 api-tv.spotify.com -- Spotify - API for the Spotify app on TVs and PlayStation 4
@@ -21,7 +21,7 @@ bbuseruploads.s3.amazonaws.com -- Amazon S3 bucket - Maintainer added it to down
 beacons-npa.gov.uk -- Bannau Brycheiniog National Park Authority website - HaGeZi Pro blocks it
 best.aliexpress.com -- AliExpress shopping site
 bit.ly -- Bitly - URL shortener
-bitcoin.org -- Bitcoin project website - Prigent's cryptojacking list (Firebog) blocks it
+bitcoin.org -- Bitcoin project website - Prigent's cryptojacking list blocks it; this collection dropped that list on 12.14.2026
 bufferapp.com -- Buffer - Social media management (redirects to buffer.com)
 bugmenot.com -- BugMeNot - Shared logins for sites that force sign-up
 cbsinteractive.hb.omtrdc.net -- Paramount+ - Roku users report video playback needs this host
@@ -45,7 +45,7 @@ crl.entrust.net -- Entrust certificate revocation host - Maintainer added it for
 d.adguard-dns.com -- AdGuard DNS server - HaGeZi's DoH list blocks it; iPhones with an AdGuard DNS profile cannot load Messages photos without it
 d29g4g2dyqv443.cloudfront.net -- CloudFront host - Maintainer added it for the Nvidia CUDA Toolkit website
 dcape-na.amazon.com -- Amazon host - Maintainer added it to sign in to Amazon apps on Windows Subsystem for Android
-ddns.net -- ddns.net dynamic DNS domain - HaGeZi's DynDNS list blocks it; only the bare domain is allowed
+ddns.net -- ddns.net dynamic DNS domain - HaGeZi's optional DynDNS list blocks it; only the bare domain is allowed
 dev.virtualearth.net -- Microsoft Bing Maps host - Windows uses it to check for updates to offline maps
 developer.n.shifen.com -- Baidu host - CNAME target of libs.baidu.com
 deviceportal.nettvservices.com -- Philips TV (TP Vision) host - Perflyst says apps need it
@@ -59,7 +59,7 @@ dl.google.com -- Google downloads - Pi-hole users list it for Chrome updates on 
 dns.msftncsi.com -- Windows network connectivity check (NCSI) - If this lookup fails, Windows shows the network alert in the taskbar
 download.sonarr.tv -- Sonarr TV download manager host - Pi-hole users list it for Sonarr
 dualstack.osff.map.fastly.net -- Fastly host (map.fastly.net) - Which site uses it is unverified
-dyndns.org -- Dyn dynamic DNS domain (Oracle certificate) - HaGeZi's DynDNS list blocks it; only the bare domain is allowed
+dyndns.org -- Dyn dynamic DNS domain (Oracle certificate) - HaGeZi's optional DynDNS list blocks it; only the bare domain is allowed
 dynupdate.no-ip.com -- No-IP host - Listed in anudeep's allowlist
 ecn.dev.virtualearth.net -- Microsoft Bing Maps host - In Windows' Maps endpoint list and required by Microsoft 365
 ecs.office.com -- Microsoft feature deployment service - Microsoft lists it as an Intune feature-deployment dependency
@@ -68,7 +68,7 @@ emea.ng.msg.teams.microsoft.com -- Microsoft Teams host under the documented *.t
 emea.pptservicescast.officeapps.live.com -- Microsoft 365 / Office Online host under the documented *.officeapps.live.com endpoint - Exact role unverified
 entitlement.auth.adobe.com -- Adobe host - WatchESPN needs it (Pi-hole forum, anudeep)
 epg.corio.com -- Philips TV host - Perflyst says apps need it
-fairuse.org -- fairuse.org - HaGeZi's DynDNS list blocks it as a dynamic DNS domain; only the bare domain is allowed
+fairuse.org -- fairuse.org - HaGeZi's optional DynDNS list blocks it as a dynamic DNS domain; only the bare domain is allowed
 fe3cr.delivery.mp.microsoft.com -- Microsoft update service - Microsoft lists it for Defender security updates
 fonts.loli.net -- loli.net Google Fonts mirror (China) - Served Google Fonts CSS when tested
 fonts.loli.net.cdn.cloudflare.net -- Cloudflare CNAME target of fonts.loli.net (Google Fonts mirror)
@@ -154,6 +154,7 @@ o2.sg0.plex.tv -- Plex host - Pi-hole users list it for Plex
 objects.githubusercontent.com -- GitHub content host
 officeci-mauservice.azurewebsites.net -- Microsoft AutoUpdate for Mac - Management control endpoint
 onedrive.live.com -- Microsoft OneDrive - Listed among Microsoft's OneDrive endpoints
+osb-ussvc-v2.samsungqbe.com -- Samsung TV host - The -v2 form of osb-ussvc that a current Samsung TV requests - Caught by the samsungqbe.com regex
 osb-ussvc.samsungqbe.com -- Samsung TV host - Required for Samsung TV Plus (Perflyst) - Caught by the samsungqbe.com regex
 ota-downloads.nvidia.com -- Nvidia updates host (anudeep)
 pgl.yoyo.org -- Peter Lowe's ad server list - Blocklist source site
@@ -204,9 +205,9 @@ static-cdn.jtvnw.net -- jtvnw.net host - Maintainer added it to load Twitch icon
 static.opensubtitles.org -- OpenSubtitles host
 static.rust-lang.org -- Rust host - Maintainer added it for the rustup install script
 statics.teams.cdn.office.net -- Microsoft Teams host - Microsoft lists it for the Teams app
-stats-api.mlssoccer.com -- Major League Soccer - Match statistics on mlssoccer.com - Caught by the stats regex
-stats-prod.sidearmsports.com -- SIDEARM live stats site - Caught by the stats regex
-stats-widgets.mlsdigital.net -- Major League Soccer - Match statistics on mlssoccer.com - Caught by the stats regex
+stats-api.mlssoccer.com -- Major League Soccer - Match statistics on mlssoccer.com - Caught by the stats regex until 12.14.2026
+stats-prod.sidearmsports.com -- SIDEARM live stats site - Caught by the stats regex until 12.14.2026
+stats-widgets.mlsdigital.net -- Major League Soccer - Match statistics on mlssoccer.com - Caught by the stats regex until 12.14.2026
 stats.foldingathome.org -- Folding@home - Project statistics site - Caught by mmotti's original stats regex
 stats.stackexchange.com -- Cross Validated (stats.stackexchange.com) - Caught by mmotti's original stats regex
 stats.streamelements.com -- StreamElements chat statistics site - Caught by mmotti's original stats regex

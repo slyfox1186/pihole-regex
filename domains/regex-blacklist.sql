@@ -6,7 +6,6 @@
 ^adtrack(er|ing)?[0-9]*[_.-] -- Generic rule - Blocks names that start with adtrack/adtracker/adtracking
 ^advert(s|is(ing|ements?))?[0-9]*[_.-] -- Generic rule - Blocks names that start with advert, adverts or advertising
 (^|\.)(ahoravideo-(blog|cdn)\.com|bideo-(cdn|schnellvpn)\.com|fairu-(chat|endpoint|schnellvpn)\.com|fairu-schnellvpn\.xyz|privatproxy-(chat|schnellvpn)\.com|wmail-blog\.com)$ -- ViperSoftX malware command servers - The 11 of its 50 generated names whose subdomains no adlist blocks
-^analytics?[_.-] -- Generic rule - Blocks names that start with analytic or analytics
 (\.|^)antivirushub\.com$ -- antivirushub.com - Maintainer added it as a 1337x.to redirect domain; it resolved on 2026-11-13
 ^api\..*\.hismarttv\.com$ -- api.*.hismarttv.com hosts - Perflyst's Smart TV rules block them
 ^(collect|usage)-(eu|us)-fy[0-9]+\.myhomescreen\.tv$ -- Panasonic Viera TV hosts collect-/usage-*.myhomescreen.tv - Perflyst blocks them
@@ -17,11 +16,10 @@
 (\.|^)pavv\.co\.kr$ -- pavv.co.kr (Samsung) - infolink.pavv.co.kr is allowed for the app store and sign-in
 (^|\.)samsungcloudsolution\.net$ -- samsungcloudsolution.net (Samsung) - Exact allows exempt configprd and lcprd1.samsungcloudsolution.net
 (\.|^)samsungelectronics\.com$ -- samsungelectronics.com - Perflyst's Samsung TV rules block it
-(\.|^)samsungqbe\.com$ -- samsungqbe.com and its subdomains - Blocks Samsung service hosts; TV Plus and one service host are allowed
+(\.|^)samsungqbe\.com$ -- samsungqbe.com and its subdomains - Blocks Samsung service hosts; gpm, osb-ussvc and osb-ussvc-v2 are allowed
 (\.|^)samsungrm\.net$ -- samsungrm.net - Perflyst's Samsung TV rules block it
 (\.|^)smartshare\.lgtvsdp\.com$ -- smartshare.lgtvsdp.com - Perflyst's Smart TV rules block it
 ^[a-z0-9]+\.ssm[1-2]?\.internet\.sony\.tv$ -- Sony TV hosts under ssm*.internet.sony.tv (the ssm hosts themselves stay reachable)
-^stat(s|istics)?[0-9]*[-_] -- Generic rule - Blocks names starting stat-, stats- or statistics-
 (^|\.)telemetry[-_][a-z0-9] -- Generic rule - Blocks telemetry- and telemetry_ names
 (\.|^)tvinteractive\.tv$ -- tvinteractive.tv - Perflyst's Smart TV rules block it
 ^[a-z]{2}-[a-z]{2}-[a-z]{2}\.ybp\.gysm\.yahoodns\.net$ -- Yahoo DNS name pattern xx-xx-xx.ybp.gysm.yahoodns.net - No matches in the 2.17M-name test corpus on 2026-11-13

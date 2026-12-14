@@ -4,64 +4,41 @@
 ##
 ##  GitHub Repository: https://github.com/slyfox1186/pihole-regex
 ##
-##  Updated: 11.21.26
+##  Updated: 12.14.26
 ##
 ##  Changes, newest first:
+##  12.14.26  Removed: Six converted lists on v.firebog.net (not updated since October 2026) and WaLLy3K's personal list
+##  12.14.26  Removed: FadeMind add.Spam, add.Risk and add.2o7Net (archived), WindowsSpyBlocker and Spam404 (unmaintained)
+##  12.14.26  Removed: AdAway and anudeepND (unchanged for almost a year; they block checkout, push message and player hosts)
+##  12.14.26  Removed: KADhosts, Dandelion Sprout and NoTrack malware (HaGeZi TIF already draws on them)
+##  12.14.26  Removed: HaGeZi native Samsung (Multi PRO has it) and Dynamic DNS (blocks remote access; optional, see README)
 ##  11.21.26  Removed: Perflyst Fire TV, Android tracking and Session Replay (not updated since 2023 or earlier)
 ##  11.21.26  Removed: HaGeZi native LG webOS, Roku and TikTok, and FadeMind UncheckyAds (Multi PRO has their domains)
 ##  11.21.26  Removed: HaGeZi DGA 30, Gambling, URL Shortener and Referral (too heavy for a default set; see README)
-##  11.14.26  Added:   HaGeZi add-on lists; Dynamic DNS and Encrypted DNS (DoH) Bypass remain
+##  11.14.26  Added:   HaGeZi add-on lists; Encrypted DNS (DoH) Bypass remains
 ##  11.13.26  Removed: Blocklist Project (repository archived, lists unchanged since 07.20.26)
 ##  11.12.26  Added:   HaGeZi Multi PRO
 ##  06.22.26  Added:   HaGeZi Threat Intelligence Feeds (TIF)
-##  06.22.26  Added:   HaGeZi native tracker lists; Amazon and Samsung remain
+##  06.22.26  Added:   HaGeZi native tracker lists; Amazon remains
 ##  01.02.24  Added:   Perflyst lists; Smart TV remains
 ##
-##  Note:  Firebog lists follow the ticked lists on firebog.net as of 11.21.26, except the URLhaus hostfile, which
-##         abuse.ch retired in Oct 2026. URLhaus now comes from the malware-filter mirror.
-##  Note:  Each list has a one-line description above it; sources are in docs/domain-notes-sources.md.
+##  Note:  This list no longer follows the ticked lists on firebog.net. Why each list stays or went is in
+##         docs/domain-notes-sources.md under 2026-12-14.
+##  Note:  Each list has a one-line description above it; its sources are in the same document.
 ##
 ###############################################################################################################
 
-# Suspicious Lists
-# FadeMind add.Spam (StevenBlack extras) - Spam websites
-https://raw.githubusercontent.com/FadeMind/hosts.extras/master/add.Spam/hosts
-# KADhosts by PolishFiltersTeam - Scam and fraud sites (SMS subscription traps, viruses, fake shops)
-https://raw.githubusercontent.com/PolishFiltersTeam/KADhosts/master/KADhosts.txt
-# WaLLy3K's personal blocklist (Firebog maintainer) - Manually verified suspicious domains
-https://v.firebog.net/hosts/static/w3kbl.txt
-
 # Advertising Lists
-# AdAway default list - Mobile ad providers and some analytics
-https://adaway.org/hosts.txt
 # Peter Lowe's ad server list - Ads, trackers and other unwanted hosts
 https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext
-# Anudeep's Blacklist - Ad servers and tracking hosts
-https://raw.githubusercontent.com/anudeepND/blacklist/master/adservers.txt
-# hostsVN by bigdargon - Firebog Advertising list
+# hostsVN by bigdargon - Ad and tracking hosts, including Google Tag Manager and Google Ads
 https://raw.githubusercontent.com/bigdargon/hostsVN/master/hosts
-# AdGuard DNS filter (parsed by Firebog) - Domain version of AdGuard's DNS filter
-https://v.firebog.net/hosts/AdguardDNS.txt
-# Admiral anti-adblock domains (LanikSJ, parsed by Firebog)
-https://v.firebog.net/hosts/Admiral.txt
-# EasyList (parsed by Firebog) - Domain version of easylist.txt
-https://v.firebog.net/hosts/Easylist.txt
 
 # Tracking & Telemetry Lists
 # Frogeye first-party trackers host list
 https://hostfiles.frogeye.fr/firstparty-trackers-hosts.txt
-# WindowsSpyBlocker spy rules by crazy-max - Windows telemetry hosts
-https://raw.githubusercontent.com/crazy-max/WindowsSpyBlocker/master/data/hosts/spy.txt
-# FadeMind add.2o7Net - Adobe 2o7 network tracking hosts
-https://raw.githubusercontent.com/FadeMind/hosts.extras/master/add.2o7Net/hosts
-# EasyPrivacy (parsed by Firebog) - Domain version of easyprivacy.txt
-https://v.firebog.net/hosts/Easyprivacy.txt
-# Fabrice Prigent's ad list (Toulouse Capitole University, parsed by Firebog) - Ad domains
-https://v.firebog.net/hosts/Prigent-Ads.txt
 
 # Malicious Lists
-# NoTrack malware list by QuidsUp - Malware, phishing and adware domains
-https://gitlab.com/quidsup/notrack-blocklists/raw/master/notrack-malware.txt
 # CyberHost.uk malware and phishing list
 https://lists.cyberhost.uk/malware.txt
 # Online malicious hosts from abuse.ch URLhaus (malware-filter mirror)
@@ -70,16 +47,8 @@ https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-hosts-online.txt
 https://phishing.army/download/phishing_army_blocklist_extended.txt
 # Echap stalkerware indicators - Domains used by stalkerware apps that secretly spy on phones
 https://raw.githubusercontent.com/AssoEchap/stalkerware-indicators/master/generated/hosts
-# Dandelion Sprout's Anti-Malware List
-https://raw.githubusercontent.com/DandelionSprout/adfilt/master/Alternate%20versions%20Anti-Malware%20List/AntiMalwareHosts.txt
-# FadeMind add.Risk - Risky sites (malware and similar)
-https://raw.githubusercontent.com/FadeMind/hosts.extras/master/add.Risk/hosts
 # HaGeZi Threat Intelligence Feeds - Malware, cryptojacking, scams, spam and phishing
 https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.txt
-# Spam404 main blacklist - Firebog Malicious list
-https://raw.githubusercontent.com/Spam404/lists/master/main-blacklist.txt
-# Fabrice Prigent's cryptojacking list (parsed by Firebog)
-https://v.firebog.net/hosts/Prigent-Crypto.txt
 
 # HaGeZi Multi PRO - github.com/hagezi/dns-blocklists
 # HaGeZi Multi PRO - Ads, trackers, telemetry, phishing, malware and scams
@@ -88,12 +57,8 @@ https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.txt
 # HaGeZi Native Trackers (Smart TV / IoT / app telemetry) - github.com/hagezi/dns-blocklists
 # HaGeZi Amazon native tracker list - Trackers built into Amazon devices, apps and operating systems
 https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.amazon.txt
-# HaGeZi Samsung native tracker list - Trackers built into Samsung devices, apps and operating systems
-https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.samsung.txt
 
-# HaGeZi Add-On Lists (security and DNS bypass) - hagezi-mirror.dnsbunker.org
-# HaGeZi Dynamic DNS - Dynamic DNS providers often abused to host malware and phishing
-https://hagezi-mirror.dnsbunker.org/adblock/dyndns.txt
+# HaGeZi Add-On List (DNS bypass) - hagezi-mirror.dnsbunker.org
 # HaGeZi Encrypted DNS Bypass (DoH only) - Encrypted DNS servers that devices can use to bypass Pi-hole
 https://hagezi-mirror.dnsbunker.org/adblock/doh.txt
 

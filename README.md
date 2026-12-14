@@ -2,13 +2,19 @@
 
 This collection combines subscribed blocklists with exact and regular expression filters for [Pi-hole](https://pi-hole.net/). The included scripts manage the lists and can set up Unbound as a local recursive DNS resolver.
 
-## December 13, 2026 update
+## December 14, 2026 update
 
-The Paramount+ filters add four exact exceptions, including `tags.tiqcdn.com` for saving playback position. A Conviva rule allows hosts one level below `cws.conviva.com` across streaming services.
+The default adlists went from 32 to 13. The ones removed were out of date, already covered by HaGeZi's lists, or blocking sites people use. Run `adlist.py` with no options to switch over: it removes the old subscriptions and keeps any you added yourself.
 
-Four exact blocks come from a community Roku list. Their effect on other devices is unverified. If playback fails, check the [affected hosts](docs/domain-notes-sources.md#2026-12-13) in your Pi-hole query log.
+The general `analytics` and `stats` block rules are gone because they caught ordinary websites, and four Paramount+ blocks were removed because one of them stops video from loading in Firefox. Run `pi.py -a` to get these changes.
 
-See [how to update the filters](#regex-and-exact-lists) or browse the [change history](docs/domain-notes-sources.md#change-history).
+HaGeZi's Dynamic DNS list is no longer included because it breaks remote access through DuckDNS, No-IP, ASUS routers and similar services. If you do not use any of those and want the extra protection, add this address under Lists in Pi-hole:
+
+```text
+https://hagezi-mirror.dnsbunker.org/adblock/dyndns.txt
+```
+
+See the [reasons for each change](docs/domain-notes-sources.md#2026-12-14), [how to update the filters](#regex-and-exact-lists) or the [change history](docs/domain-notes-sources.md#change-history).
 
 ## Filter Lists Overview
 

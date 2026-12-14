@@ -6,18 +6,18 @@ This page shows why each entry in `domains/` is allowed or blocked, and the sour
 - Each entry has a table of evidence: what it shows, the evidence itself (quotes are copied word for word), and where it comes from.
 - A "Status" line marks anything that is still unproven.
 
-Checked on 2026-11-13, 2026-11-14, 2026-11-21 and 2026-11-22. Web pages were fetched without JavaScript and every quote was confirmed on the live page that day. If a quote is no longer on a page, the page changed after that date.
+Checked on 2026-11-13, 2026-11-14, 2026-11-21, 2026-11-22 and 2026-12-14. Web pages were fetched without JavaScript and every quote was confirmed on the live page that day. If a quote is no longer on a page, the page changed after that date.
 
 ## Contents
 
 - [How the evidence was gathered](#how-the-evidence-was-gathered)
 - [Change history](#change-history)
 - [Open questions](#open-questions)
-- [Exact allowlist: exact-whitelist.sql (287 entries)](#exact-allowlist-exact-whitelistsql-287-entries)
-- [Exact blocklist: exact-blacklist.sql (24 entries)](#exact-blocklist-exact-blacklistsql-24-entries)
+- [Exact allowlist: exact-whitelist.sql (288 entries)](#exact-allowlist-exact-whitelistsql-288-entries)
+- [Exact blocklist: exact-blacklist.sql (22 entries)](#exact-blocklist-exact-blacklistsql-22-entries)
 - [RegEx allowlist: regex-whitelist.sql (84 entries)](#regex-allowlist-regex-whitelistsql-84-entries)
-- [RegEx blocklist: regex-blacklist.sql (27 entries)](#regex-blocklist-regex-blacklistsql-27-entries)
-- [Adlists: adlists.txt (32 lists)](#adlists-adliststxt-32-lists)
+- [RegEx blocklist: regex-blacklist.sql (25 entries)](#regex-blocklist-regex-blacklistsql-25-entries)
+- [Adlists: adlists.txt (13 lists)](#adlists-adliststxt-13-lists)
 
 ## How the evidence was gathered
 
@@ -36,11 +36,33 @@ A clause in a note stays only if a source below supports it. A role that could o
 
 Newest first. Each change names the evidence behind it.
 
+### 2026-12-14
+
+A review of every adlist, block rule and allow entry against the live gravity database, the [Tranco](https://tranco-list.eu/) and [Cisco Umbrella](https://umbrella-static.s3-us-west-1.amazonaws.com/index.html) lists of the one million most popular names, the maintainer's query log and the list maintainers' own pages. Adlists went from 32 to 13. On the maintainer's network the smaller set, with the rule changes below, still blocks 99.7% of the lookups the larger one blocked over 30 days (not counting `samsungqbe.com`, which one TV repeats thousands of times a day).
+
+Adlists removed:
+
+- EasyList, EasyPrivacy, AdGuard DNS, Admiral, Prigent Ads and Prigent Crypto as converted by Firebog. The copies were last updated on October 19 or 24, 2026, while all six sources changed on December 14. Firebog's maintainer [said on December 14](https://github.com/WaLLy3K/wally3k.github.io/issues/268) that the project is not abandoned but has a backlog. The Prigent copies also blocked `sbcglobal.net`, `list-manage.com`, `thepiratebay.org` and mining pool sites. WaLLy3K's personal list comes from the same site and was removed with them.
+- FadeMind add.Spam, add.Risk and add.2o7Net: the project is archived on GitHub. WindowsSpyBlocker (last changed 2022-05-16) and Spam404 (2025-09-17) are unmaintained.
+- AdAway (2025-12-28) and anudeepND (2025-12-27): unchanged for almost a year, and they block hosts that sites and apps use for other things, such as `c.riskified.com` (order fraud checks), `cdn.optimizely.com`, `onesignal.com` and `entitlements.jwplayer.com`.
+- KADhosts, Dandelion Sprout's Anti-Malware List and NoTrack malware: [HaGeZi's source list](https://github.com/hagezi/dns-blocklists/blob/main/sources.md) names all three as inputs, and HaGeZi reviews their entries before using them. KADhosts also blocked `deriv.com`, `clickfunnels.com` and `company.site`.
+- HaGeZi native Samsung: Multi PRO and TIF cover all but six of its 194 names. HaGeZi native Amazon stays, because it blocks Amazon ad hosts under `axp.amazon-adsystem.com` that Multi PRO does not.
+- HaGeZi Dynamic DNS: it blocks every name under `duckdns.org`, `asuscomm.com`, `charter.com` (Spectrum) and `level3.net`, which breaks remote access to home servers and routers. HaGeZi describes its audience as ["Security-focused admins"](https://github.com/hagezi/dns-blocklists/blob/main/CHEATSHEET.md). The README shows how to add it back.
+
+Peter Lowe's list and hostsVN stay although HaGeZi draws on both. HaGeZi Multi PRO leaves out `www.googletagmanager.com`, `www.googleadservices.com` and `ad.doubleclick.net`, and these lists block them. AdGuard's own DNS filter was tested as a replacement for the Firebog copy and not added: Pi-hole ignores its 216 exception lines, which would block names such as `tms.capitalone.com`.
+
+Entries changed:
+
+- RegEx blocklist: removed the general `analytics` and `stats` rules. With the adlists in place they blocked few trackers of their own, and they caught services people use, such as `analytics.cloud.sap`, `analytics.api.brightspace.com`, `stats-api.sportsnet.ca` and `stats-trafficcop-prod.nba.com`. Their exceptions stay in the allowlist. The `telemetry`, `ads` and other general rules stay: no report was found of them breaking a service.
+- Exact blocklist: removed `cdn.privacy.paramount.com`, because [a user reports](https://gist.github.com/ozankiratli/801ba17705e7f2a904d2e443af5a64f8) that blocking it stops Paramount+ video from loading in Firefox. Also removed `availability-fastly.syncbak-mediastore-cedexis.cbsaavideo.com`, `vod-gcs-google.cbsaavideo.com` and `vod-gcs-qwilt.cbsaavideo.com`: no source says they serve ads, and the same guide says their sibling `vod-gcs-cedexis.cbsaavideo.com` "Loads the video".
+- Exact blocklist: added `nexus.officeapps.live.com` and `nexusrules.officeapps.live.com`, which only WindowsSpyBlocker covered.
+- Exact allowlist: added `osb-ussvc-v2.samsungqbe.com`, the name a current Samsung TV requests in place of the allowed `osb-ussvc.samsungqbe.com`.
+
 ### 2026-12-13
 
-The [Paramount+ community list for Roku](https://gist.github.com/ozankiratli/801ba17705e7f2a904d2e443af5a64f8#paramount) supplied the candidates. We checked each unique hostname with `pihole -q --all` against the 32 subscriptions in `adlists.txt`. Six required hosts already resolved without exceptions and five proposed blocks were already covered. The tables below record the nine additions.
+The [Paramount+ community list for Roku](https://gist.github.com/ozankiratli/801ba17705e7f2a904d2e443af5a64f8#paramount) supplied the candidates. We checked each unique hostname with `pihole -q --all` against the 32 subscriptions in `adlists.txt`. Six required hosts already resolved without exceptions and five proposed blocks were already covered. The tables below record the additions that remain.
 
-The effects of blocking `availability-fastly.syncbak-mediastore-cedexis.cbsaavideo.com`, `cdn.privacy.paramount.com`, `vod-gcs-google.cbsaavideo.com` and `vod-gcs-qwilt.cbsaavideo.com` on playback and privacy controls remain unverified. The Conviva exception applies to any app using a matching host. The Disney+ exact exception remains available for installations using only the exact lists.
+The four exact blocks were removed on [2026-12-14](#2026-12-14). When they were added, the effects of blocking `availability-fastly.syncbak-mediastore-cedexis.cbsaavideo.com`, `cdn.privacy.paramount.com`, `vod-gcs-google.cbsaavideo.com` and `vod-gcs-qwilt.cbsaavideo.com` on playback and privacy controls were unverified. The Conviva exception applies to any app using a matching host. The Disney+ exact exception remains available for installations using only the exact lists.
 
 ### 2026-11-29
 
@@ -90,7 +112,7 @@ Entries whose purpose is still unverified, or that need a decision.
 | --- | --- | --- | --- |
 | Exact blocklist | `qt2-ngfts.lge.com` | LG host sharing ngfts.lge.com's Akamai name - Proposed for blocking in HaGeZi #309; role unverified | It shares ngfts.lge.com's CNAME and 'SDP 2.0' page; blocking may affect LG Content Store images. The old 'file transfer' note had no source. |
 
-### Purpose unverified (42)
+### Purpose unverified (43)
 
 | List | Entry | Note | Why it is open |
 | --- | --- | --- | --- |
@@ -102,6 +124,7 @@ Entries whose purpose is still unverified, or that need a decision.
 | Exact allowlist | `mrs-efz.ms-acdc.office.com` | Microsoft 365 (office.com) service host - Exact role unverified | Only the *.office.com wildcard is documented. |
 | Exact allowlist | `mscomajax.vo.msecnd.net` | Microsoft-run host (msecnd.net, required by Microsoft 365) - Exact role unverified | Microsoft documents only the *.msecnd.net wildcard; its root redirects to Microsoft's ASP.NET site. |
 | Exact allowlist | `win1710.ipv6.microsoft.com` | Microsoft IPv6 host - Purpose unverified | No source names win1710.ipv6.microsoft.com; win10 and win1910 variants are documented as Teredo server names in Microsoft Q&amp;A, so this is an inference. |
+| Exact allowlist | `osb-ussvc-v2.samsungqbe.com` | Samsung TV host - The -v2 form of osb-ussvc that a current Samsung TV requests - Caught by the samsungqbe.com regex | That it does the same job as `osb-ussvc` is an inference from the name; not tested on a TV. |
 | Exact blocklist | `aic.api.lgtviot.com` | LG webOS TV host (lgtviot.com) - Proposed for blocking in HaGeZi issue #309; role unverified | The old note said 'IoT telemetry'; no source states what the host does. |
 | Exact blocklist | `aic.lgtviot.com` | LG webOS TV host (lgtviot.com) - Proposed for blocking in HaGeZi issue #309; role unverified | The old note said 'IoT telemetry'; no source states what the host does. |
 | Exact blocklist | `aic.sports.lgtviot.com` | LG webOS TV host (lgtviot.com) - Listed in HaGeZi issue #309; role unverified | Only listed, no function stated. |
@@ -137,7 +160,7 @@ Entries whose purpose is still unverified, or that need a decision.
 | RegEx blocklist | `^[a-z0-9]+\.ssm[1-2]?\.internet\.sony\.tv$` | Sony TV hosts under ssm*.internet.sony.tv (the ssm hosts themselves stay reachable) | What the per-device subdomains do is unverified; Perflyst deliberately does not block the ssm hosts. |
 | RegEx blocklist | `(\.\|^)tvinteractive\.tv$` | tvinteractive.tv - Perflyst's Smart TV rules block it | Perflyst gives no description; the old note said Vizio Inscape viewing data. |
 
-## Exact allowlist: `exact-whitelist.sql` (287 entries)
+## Exact allowlist: `exact-whitelist.sql` (288 entries)
 
 ### Paramount+ exceptions
 
@@ -667,13 +690,13 @@ Microsoft Xbox Live - Listed as required for full Xbox Live functionality
 
 ### `analytics.dev.azure.com`
 
-Microsoft Azure DevOps Analytics OData endpoint - Caught by the analytics regex
+Microsoft Azure DevOps Analytics OData endpoint - Caught by the analytics regex until 12.14.2026
 
 | Shows | Evidence | Source |
 | --- | --- | --- |
 | Who runs it | Microsoft runs it. TLS certificate subject: `O = Microsoft Corporation` | TLS certificate |
 | What it does | Microsoft: Analytics OData endpoint: "https://analytics.dev.azure.com/&lt;OrganizationName&gt;/&lt;ProjectName&gt;/_odata/version/$metadata" | [learn.microsoft.com](https://learn.microsoft.com/en-us/azure/devops/report/analytics/analytics-query-parts) |
-| Why allowed | Matches this repo's analytics block regex. This repo's block regexes that match it (tested with pihole-FTL): `^analytics?[_.-]` | pihole-FTL test |
+| Why allowed | Matched this repo's analytics block regex until that rule was removed on 2026-12-14. No adlist or block rule here blocks it now (checked with `pihole -q`); kept as a safety net. | Direct check |
 
 ### `aic-ngfts.lge.com`
 
@@ -805,6 +828,18 @@ Samsung TV host - Perflyst reports connection problems when blocked - Caught by 
 | Who runs it | Samsung runs it. TLS certificate subject: `Samsung Electronics` | TLS certificate |
 | If blocked | Perflyst report: "#gpm.samsungqbe.com # Numerous connection problems, e.g. #82" | [perflyst.github.io](https://perflyst.github.io/PiHoleBlocklist/SmartTV.txt) |
 | Why allowed | Matches this repo's samsungqbe.com block regex. This repo's block regexes that match it (tested with pihole-FTL): `samsungqbe` | pihole-FTL test |
+
+### `osb-ussvc-v2.samsungqbe.com`
+
+Samsung TV host - The -v2 form of osb-ussvc that a current Samsung TV requests - Caught by the samsungqbe.com regex
+
+| Shows | Evidence | Source |
+| --- | --- | --- |
+| Observed | A Samsung TV on the maintainer's network asked for this name 4,850 times between 2026-11-12 and 2026-12-14 and never for `osb-ussvc.samsungqbe.com` | Pi-hole query log |
+| Context | Perflyst says the older name is "required for TV Plus" | [Perflyst/PiHoleBlocklist (GitHub)](https://raw.githubusercontent.com/Perflyst/PiHoleBlocklist/master/SmartTV.txt) |
+| Why allowed | Matches this repo's samsungqbe.com block regex | pihole-FTL test |
+
+Status: That the new name does the same job is an inference from the name. Not tested on a TV.
 
 ### `osb-ussvc.samsungqbe.com`
 
@@ -1609,29 +1644,29 @@ Pixel by Labcorp help center (Zendesk) - Caught by mmotti's original pixel regex
 
 ### `stats-api.mlssoccer.com`
 
-Major League Soccer - Match statistics on mlssoccer.com - Caught by the stats regex
+Major League Soccer - Match statistics on mlssoccer.com - Caught by the stats regex until 12.14.2026
 
 | Shows | Evidence | Source |
 | --- | --- | --- |
-| Why allowed | Matches this repo's stats block regex. This repo's block regexes that match it (tested with pihole-FTL): `^stat` | pihole-FTL test |
+| Why allowed | Matched this repo's stats block regex until that rule was removed on 2026-12-14. No adlist or block rule here blocks it now (checked with `pihole -q`); kept as a safety net. | Direct check |
 | What it does | Maintainer's original line: added the line `stats-api.mlssoccer.com -- MLS match statistics on mlssoccer.com - Caught by the stats regex` | [commit 652f298](https://github.com/slyfox1186/pihole-regex/commit/652f298) |
 
 ### `stats-widgets.mlsdigital.net`
 
-Major League Soccer - Match statistics on mlssoccer.com - Caught by the stats regex
+Major League Soccer - Match statistics on mlssoccer.com - Caught by the stats regex until 12.14.2026
 
 | Shows | Evidence | Source |
 | --- | --- | --- |
-| Why allowed | Matches this repo's stats block regex. This repo's block regexes that match it (tested with pihole-FTL): `^stat` | pihole-FTL test |
+| Why allowed | Matched this repo's stats block regex until that rule was removed on 2026-12-14. No adlist or block rule here blocks it now (checked with `pihole -q`); kept as a safety net. | Direct check |
 | What it does | Maintainer's original line: added the line `stats-widgets.mlsdigital.net -- MLS match statistics widgets on mlssoccer.com - Caught by the stats regex` | [commit 652f298](https://github.com/slyfox1186/pihole-regex/commit/652f298) |
 
 ### `stats-prod.sidearmsports.com`
 
-SIDEARM live stats site - Caught by the stats regex
+SIDEARM live stats site - Caught by the stats regex until 12.14.2026
 
 | Shows | Evidence | Source |
 | --- | --- | --- |
-| Why allowed | Matches this repo's stats block regex. This repo's block regexes that match it (tested with pihole-FTL): `^stat` | pihole-FTL test |
+| Why allowed | Matched this repo's stats block regex until that rule was removed on 2026-12-14. No adlist or block rule here blocks it now (checked with `pihole -q`); kept as a safety net. | Direct check |
 | What it does | Site title. Title of the page the host serves: `SIDEARMLiveStats` | Live web page |
 
 ### `stats.foldingathome.org`
@@ -1654,7 +1689,7 @@ Cross Validated (stats.stackexchange.com) - Caught by mmotti's original stats re
 
 ### `ddns.net`
 
-ddns.net dynamic DNS domain - HaGeZi's DynDNS list blocks it; only the bare domain is allowed
+ddns.net dynamic DNS domain - HaGeZi's optional DynDNS list blocks it; only the bare domain is allowed
 
 | Shows | Evidence | Source |
 | --- | --- | --- |
@@ -1666,7 +1701,7 @@ Note: Decision 2026-11-14: kept. Only the bare domain is allowed; customer hostn
 
 ### `dyndns.org`
 
-Dyn dynamic DNS domain (Oracle certificate) - HaGeZi's DynDNS list blocks it; only the bare domain is allowed
+Dyn dynamic DNS domain (Oracle certificate) - HaGeZi's optional DynDNS list blocks it; only the bare domain is allowed
 
 | Shows | Evidence | Source |
 | --- | --- | --- |
@@ -1679,7 +1714,7 @@ Note: Decision 2026-11-14: kept. Only the bare domain is allowed; customer hostn
 
 ### `fairuse.org`
 
-fairuse.org - HaGeZi's DynDNS list blocks it as a dynamic DNS domain; only the bare domain is allowed
+fairuse.org - HaGeZi's optional DynDNS list blocks it as a dynamic DNS domain; only the bare domain is allowed
 
 | Shows | Evidence | Source |
 | --- | --- | --- |
@@ -1748,7 +1783,7 @@ Trustpilot website - No list in this collection blocks it now; Block List Projec
 
 ### `bitcoin.org`
 
-Bitcoin project website - Prigent's cryptojacking list (Firebog) blocks it
+Bitcoin project website - Prigent's cryptojacking list blocks it; this collection dropped that list on 12.14.2026
 
 | Shows | Evidence | Source |
 | --- | --- | --- |
@@ -2778,16 +2813,7 @@ AdGuard DNS server - HaGeZi's DoH list blocks it; iPhones with an AdGuard DNS pr
 | Observed | Name and address. DNS answer `94.140.14.49`; the TLS certificate is domain-validated (`CN=*.d.adguard-dns.com`), so it does not name the owner | TLS certificate |
 | Observed | Maintainer's iPhone. The phone uses an AdGuard DNS profile and asks the network only for this name. From 2026-11-14 20:56, when the DoH list was added, Pi-hole blocked it 1,010 times and photos in Messages stayed on "loading" on home Wi-Fi while they loaded on cellular. Allowing it on 2026-11-15 fixed the photos. | Direct check |
 
-## Exact blocklist: `exact-blacklist.sql` (24 entries)
-
-### Paramount+ block suggestions
-
-| Host | List comment | [December 13 checks](#2026-12-13) |
-| --- | --- | --- |
-| `availability-fastly.syncbak-mediastore-cedexis.cbsaavideo.com` | Paramount+ - Community block suggestion for Roku - Playback impact unverified | No list match. DNS returned a Fastly address. |
-| `cdn.privacy.paramount.com` | Paramount+ - Community block suggestion for Roku - Privacy settings impact unverified | No list match. The CNAME was `isgprivacy.cbsi.map.fastly.net`. |
-| `vod-gcs-google.cbsaavideo.com` | Paramount+ - Community block suggestion for Roku - Playback impact unverified | No list match. The CNAME ended in `cbsivideo.com`. |
-| `vod-gcs-qwilt.cbsaavideo.com` | Paramount+ - Community block suggestion for Roku - Playback impact unverified | No list match. The CNAME chain included `rspcdn.net`. |
+## Exact blocklist: `exact-blacklist.sql` (22 entries)
 
 ### `aic.api.lgtviot.com`
 
@@ -3005,6 +3031,28 @@ Microsoft Azure IoT Hub instance named 'nevoai' - Customer unverified (old note:
 | Who runs it | Azure certificate. TLS certificate subject: `Microsoft Corporation` | TLS certificate |
 
 Status: Purpose unverified. Azure IoT Hub names do not show the customer.
+
+### `nexus.officeapps.live.com`
+
+Microsoft Office host - WindowsSpyBlocker lists it as telemetry
+
+| Shows | Evidence | Source |
+| --- | --- | --- |
+| Why blocked | WindowsSpyBlocker's spy list, which covers Windows telemetry hosts, contains `0.0.0.0 nexus.officeapps.live.com` | [crazy-max/WindowsSpyBlocker (GitHub)](https://raw.githubusercontent.com/crazy-max/WindowsSpyBlocker/master/data/hosts/spy.txt) |
+| Context | The maintainer chose on 2026-11-13 to block Office telemetry. These exact entries keep that after the WindowsSpyBlocker subscription was removed. | [commit d93c6dd](https://github.com/slyfox1186/pihole-regex/commit/d93c6dd) |
+
+Status: No test of Office with this host blocked is recorded. WindowsSpyBlocker already blocked it here before 2026-12-14.
+
+### `nexusrules.officeapps.live.com`
+
+Microsoft Office host - WindowsSpyBlocker lists it as telemetry
+
+| Shows | Evidence | Source |
+| --- | --- | --- |
+| Why blocked | WindowsSpyBlocker's spy list, which covers Windows telemetry hosts, contains `0.0.0.0 nexusrules.officeapps.live.com` | [crazy-max/WindowsSpyBlocker (GitHub)](https://raw.githubusercontent.com/crazy-max/WindowsSpyBlocker/master/data/hosts/spy.txt) |
+| Context | The maintainer chose on 2026-11-13 to block Office telemetry. These exact entries keep that after the WindowsSpyBlocker subscription was removed. | [commit d93c6dd](https://github.com/slyfox1186/pihole-regex/commit/d93c6dd) |
+
+Status: No test of Office with this host blocked is recorded. WindowsSpyBlocker already blocked it here before 2026-12-14.
 
 ## RegEx allowlist: `regex-whitelist.sql` (84 entries)
 
@@ -4647,7 +4695,7 @@ LG Channels app launch hosts (aic reported to HaGeZi) and their eic/kic regional
 
 The November 14 exception includes the two reported `aic` hosts and their `eic` and `kic` variants. The report only documents the `aic` hosts.
 
-## RegEx blocklist: `regex-blacklist.sql` (27 entries)
+## RegEx blocklist: `regex-blacklist.sql` (25 entries)
 
 ### `^aax(-[a-z0-9]+)*(\.[a-z0-9-]+)?\.amazon\.com$`
 
@@ -4741,18 +4789,6 @@ ViperSoftX malware command servers - The 11 of its 50 generated names whose subd
 | What it does | The malware's PowerShell builds these names: "@("wmail", "fairu", "bideo", "privatproxy", "ahoravideo")" | [chris.partridge.tech](https://chris.partridge.tech/2022/evolution-of-vipersoftx-dga/) |
 | Scope | The rule retains 11 of the original 50 names. HaGeZi covers the other 39. | November 22 Gravity check |
 | Observed | Narrowed on 2026-11-22. `pihole -q` on a subdomain of each name showed HaGeZi Threat Intelligence Feeds (and HaGeZi Multi PRO) block 39 of the 50 with all subdomains; the rule keeps the other 11 | Direct check |
-
-### `^analytics?[_.-]`
-
-Generic rule - Blocks names that start with analytic or analytics
-
-| Shows | Evidence | Source |
-| --- | --- | --- |
-| Context | Same rule as mmotti's regex list: "^analytics?[_.-]" | [mmotti/pihole-regex (GitHub)](https://raw.githubusercontent.com/mmotti/pihole-regex/master/regex.list) |
-| Observed | Matches 2070 names in the 2.17M-name test corpus (blocklists, query log, repo lists) on 2026-11-13 | Test corpus |
-| Observed | Seen on the maintainer's network: `analytics.google.com` | Pi-hole query log |
-
-Note: Real services under analytics. need exact allows.
 
 ### `(\.|^)antivirushub\.com$`
 
@@ -4856,13 +4892,13 @@ Status: Purpose unverified. Perflyst gives no description.
 
 ### `(\.|^)samsungqbe\.com$`
 
-samsungqbe.com and its subdomains - Blocks Samsung service hosts; TV Plus and one service host are allowed
+samsungqbe.com and its subdomains - Blocks Samsung service hosts; gpm, osb-ussvc and osb-ussvc-v2 are allowed
 
 | Shows | Evidence | Source |
 | --- | --- | --- |
 | Observed | Seen on the maintainer's network: `osb-krsvc-v2.samsungqbe.com` | Pi-hole query log |
 
-Note: Decision 2026-11-14: kept. The maintainer chose to keep it. It blocks the Samsung device's osb-*-v2 lookups (about 1,900 since 2026-11-12); if TV Plus or sign-in misbehaves, check this rule first.
+Note: Decision 2026-11-14: kept. The maintainer chose to keep it. It blocks the Samsung device's osb-*-v2 lookups (about 1,900 from 2026-11-12 to 2026-11-14; by December one TV repeated `osb-krsvc-v2` about 7,000 times a day); if TV Plus or sign-in misbehaves, check this rule first.
 
 ### `(\.|^)samsungrm\.net$`
 
@@ -4894,16 +4930,6 @@ Sony TV hosts under ssm*.internet.sony.tv (the ssm hosts themselves stay reachab
 | Context | Perflyst leaves ssm1.internet.sony.tv unblocked: "#ssm1.internet.sony.tv # https://github.com/notracking/hosts-blocklists/issues/384" | [perflyst.github.io](https://perflyst.github.io/PiHoleBlocklist/SmartTV.txt) |
 
 Status: Purpose unverified. What the per-device subdomains do is unverified; Perflyst deliberately does not block the ssm hosts.
-
-### `^stat(s|istics)?[0-9]*[-_]`
-
-Generic rule - Blocks names starting stat-, stats- or statistics-
-
-| Shows | Evidence | Source |
-| --- | --- | --- |
-| Observed | Matches 85 names in the 2.17M-name test corpus (blocklists, query log, repo lists) on 2026-11-13 | Test corpus |
-| Context | mmotti's original stats rule: "^stat(s\|istics)?[0-9]*[_.-]" | [mmotti/pihole-regex (GitHub)](https://raw.githubusercontent.com/mmotti/pihole-regex/master/regex.list) |
-| Context | Maintainer's narrowed rule: added the line `^stat(s\|istics)?[0-9]*[-_] -- stats/metrics (narrowed to avoid false positives)` | [commit 1677a89](https://github.com/slyfox1186/pihole-regex/commit/1677a89) |
 
 ### `(^|\.)telemetry[-_][a-z0-9]`
 
@@ -4937,43 +4963,7 @@ Yahoo DNS name pattern xx-xx-xx.ybp.gysm.yahoodns.net - No matches in the 2.17M-
 
 Status: The note repeats the maintainer's earlier report. Decision 2026-11-14: kept. No current matches, so it neither blocks nor breaks anything today.
 
-## Adlists: `adlists.txt` (32 lists)
-
-### `https://raw.githubusercontent.com/FadeMind/hosts.extras/master/add.Spam/hosts`
-
-FadeMind add.Spam (StevenBlack extras) - Spam websites
-
-| Shows | Evidence | Source |
-| --- | --- | --- |
-| Context | Firebog lists it under this name: "Fademind's Spammers: https://raw.githubusercontent.com/FadeMind/hosts.extras/master/add.Spam/hosts" | [firebog.net](https://firebog.net/) |
-| What it does | FadeMind's README: "\| add.Spam   	 	 \| Spam websites. **MIRROR**" | [FadeMind/hosts.extras (GitHub)](https://raw.githubusercontent.com/FadeMind/hosts.extras/master/README.md) |
-
-### `https://raw.githubusercontent.com/PolishFiltersTeam/KADhosts/master/KADhosts.txt`
-
-KADhosts by PolishFiltersTeam - Scam and fraud sites (SMS subscription traps, viruses, fake shops)
-
-| Shows | Evidence | Source |
-| --- | --- | --- |
-| Context | Firebog lists it under this name: "PolishFiltersTeam KADhosts: https://raw.githubusercontent.com/PolishFiltersTeam/KADhosts/master/KADhosts.txt" | [firebog.net](https://firebog.net/) |
-| What it does | The list's own header: "Filtry chroniace przed roznego rodzaju przekretami i oszustwami, takimi jak np. subskrypcje SMS, wirusy i falszywe sklepy internetowe." | [PolishFiltersTeam/KADhosts (GitHub)](https://raw.githubusercontent.com/PolishFiltersTeam/KADhosts/master/KADhosts.txt) |
-
-### `https://v.firebog.net/hosts/static/w3kbl.txt`
-
-WaLLy3K's personal blocklist (Firebog maintainer) - Manually verified suspicious domains
-
-| Shows | Evidence | Source |
-| --- | --- | --- |
-| Context | Firebog lists it under this name: "WaLLy3K's Blacklist: https://v.firebog.net/hosts/static/w3kbl.txt" | [firebog.net](https://firebog.net/) |
-| What it does | The list's own header: "Content added to this list has been manually verified" | [v.firebog.net](https://v.firebog.net/hosts/static/w3kbl.txt) |
-
-### `https://adaway.org/hosts.txt`
-
-AdAway default list - Mobile ad providers and some analytics
-
-| Shows | Evidence | Source |
-| --- | --- | --- |
-| Context | Firebog lists it under this name: "AdAway: https://adaway.org/hosts.txt" | [firebog.net](https://firebog.net/) |
-| What it does | The list's own header: "Blocking mobile ad providers and some analytics providers" | [adaway.org](https://adaway.org/hosts.txt) |
+## Adlists: `adlists.txt` (13 lists)
 
 ### `https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext`
 
@@ -4984,50 +4974,15 @@ Peter Lowe's ad server list - Ads, trackers and other unwanted hosts
 | Context | Firebog lists it under this name: "Peter Lowe's Adservers: https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&amp;showintro=0&amp;mimetype=plaintext" | [firebog.net](https://firebog.net/) |
 | What it does | The list's own header: "Blocklist for use with hosts files to block ads, trackers, and other nasty things" | [pgl.yoyo.org](https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext) |
 
-### `https://raw.githubusercontent.com/anudeepND/blacklist/master/adservers.txt`
-
-Anudeep's Blacklist - Ad servers and tracking hosts
-
-| Shows | Evidence | Source |
-| --- | --- | --- |
-| Context | Firebog lists it under this name: "Anudeep ND's Blacklist: https://raw.githubusercontent.com/anudeepND/blacklist/master/adservers.txt" | [firebog.net](https://firebog.net/) |
-| What it does | The list's own header: "Host file to block ads, tracking and more!" | [anudeepND/blacklist (GitHub)](https://raw.githubusercontent.com/anudeepND/blacklist/master/adservers.txt) |
-
 ### `https://raw.githubusercontent.com/bigdargon/hostsVN/master/hosts`
 
-hostsVN by bigdargon - Firebog Advertising list
+hostsVN by bigdargon - Ad and tracking hosts, including Google Tag Manager and Google Ads
 
 | Shows | Evidence | Source |
 | --- | --- | --- |
 | Context | Firebog lists it under this name: "hostsVN: https://raw.githubusercontent.com/bigdargon/hostsVN/master/hosts" | [firebog.net](https://firebog.net/) |
 | What it does | The list's own header: "Title: hostsVN" | [bigdargon/hostsVN (GitHub)](https://raw.githubusercontent.com/bigdargon/hostsVN/master/hosts) |
-
-### `https://v.firebog.net/hosts/AdguardDNS.txt`
-
-AdGuard DNS filter (parsed by Firebog) - Domain version of AdGuard's DNS filter
-
-| Shows | Evidence | Source |
-| --- | --- | --- |
-| Context | Firebog lists it under this name: "Adguard DNS: https://v.firebog.net/hosts/AdguardDNS.txt" | [firebog.net](https://firebog.net/) |
-| What it does | The list's own header: "AdguardDNS, parsed and mirrored by https://firebog.net" | [v.firebog.net](https://v.firebog.net/hosts/AdguardDNS.txt) |
-
-### `https://v.firebog.net/hosts/Admiral.txt`
-
-Admiral anti-adblock domains (LanikSJ, parsed by Firebog)
-
-| Shows | Evidence | Source |
-| --- | --- | --- |
-| Context | Firebog lists it under this name: "LanikSJ's Admiral Anti-Adblock: https://v.firebog.net/hosts/Admiral.txt" | [firebog.net](https://firebog.net/) |
-| What it does | The list's own header: "Admiral, parsed and mirrored by https://firebog.net" | [v.firebog.net](https://v.firebog.net/hosts/Admiral.txt) |
-
-### `https://v.firebog.net/hosts/Easylist.txt`
-
-EasyList (parsed by Firebog) - Domain version of easylist.txt
-
-| Shows | Evidence | Source |
-| --- | --- | --- |
-| Context | Firebog lists it under this name: "Easylist: https://v.firebog.net/hosts/Easylist.txt" | [firebog.net](https://firebog.net/) |
-| What it does | The list's own header: "from https://easylist.to/easylist/easylist.txt" | [v.firebog.net](https://v.firebog.net/hosts/Easylist.txt) |
+| What it does | Contains `www.googletagmanager.com`, `www.googleadservices.com` and `ad.doubleclick.net` (checked 2026-12-14), which HaGeZi Multi PRO does not block | Gravity check |
 
 ### `https://hostfiles.frogeye.fr/firstparty-trackers-hosts.txt`
 
@@ -5037,51 +4992,6 @@ Frogeye first-party trackers host list
 | --- | --- | --- |
 | Context | Firebog lists it under this name: "Geoffrey Frogeye's First-Party Trackers: https://hostfiles.frogeye.fr/firstparty-trackers-hosts.txt" | [firebog.net](https://firebog.net/) |
 | What it does | The list's own header: "First-party trackers host list" | [hostfiles.frogeye.fr](https://hostfiles.frogeye.fr/firstparty-trackers-hosts.txt) |
-
-### `https://raw.githubusercontent.com/crazy-max/WindowsSpyBlocker/master/data/hosts/spy.txt`
-
-WindowsSpyBlocker spy rules by crazy-max - Windows telemetry hosts
-
-| Shows | Evidence | Source |
-| --- | --- | --- |
-| Context | Firebog lists it under this name: "Crazy Max's Microsoft Telemetry: https://raw.githubusercontent.com/crazy-max/WindowsSpyBlocker/master/data/hosts/spy.txt" | [firebog.net](https://firebog.net/) |
-| What it does | The list's own header: "WindowsSpyBlocker - Hosts spy rules" | [crazy-max/WindowsSpyBlocker (GitHub)](https://raw.githubusercontent.com/crazy-max/WindowsSpyBlocker/master/data/hosts/spy.txt) |
-
-### `https://raw.githubusercontent.com/FadeMind/hosts.extras/master/add.2o7Net/hosts`
-
-FadeMind add.2o7Net - Adobe 2o7 network tracking hosts
-
-| Shows | Evidence | Source |
-| --- | --- | --- |
-| Context | Firebog lists it under this name: "Fademind's 2o7 Network Trackers: https://raw.githubusercontent.com/FadeMind/hosts.extras/master/add.2o7Net/hosts" | [firebog.net](https://firebog.net/) |
-| What it does | FadeMind's README: "2o7 Network tracking **MIRROR**" | [FadeMind/hosts.extras (GitHub)](https://raw.githubusercontent.com/FadeMind/hosts.extras/master/README.md) |
-
-### `https://v.firebog.net/hosts/Easyprivacy.txt`
-
-EasyPrivacy (parsed by Firebog) - Domain version of easyprivacy.txt
-
-| Shows | Evidence | Source |
-| --- | --- | --- |
-| Context | Firebog lists it under this name: "Easyprivacy: https://v.firebog.net/hosts/Easyprivacy.txt" | [firebog.net](https://firebog.net/) |
-| What it does | The list's own header: "from https://easylist.to/easylist/easyprivacy.txt" | [v.firebog.net](https://v.firebog.net/hosts/Easyprivacy.txt) |
-
-### `https://v.firebog.net/hosts/Prigent-Ads.txt`
-
-Fabrice Prigent's ad list (Toulouse Capitole University, parsed by Firebog) - Ad domains
-
-| Shows | Evidence | Source |
-| --- | --- | --- |
-| Context | Firebog lists it under this name: "Fabrice Prigent's Ads: https://v.firebog.net/hosts/Prigent-Ads.txt" | [firebog.net](https://firebog.net/) |
-| What it does | The list's own header: "dsi.ut-capitole.fr/blacklists/download/publicite.tar.gz" | [v.firebog.net](https://v.firebog.net/hosts/Prigent-Ads.txt) |
-
-### `https://gitlab.com/quidsup/notrack-blocklists/raw/master/notrack-malware.txt`
-
-NoTrack malware list by QuidsUp - Malware, phishing and adware domains
-
-| Shows | Evidence | Source |
-| --- | --- | --- |
-| Context | Firebog lists it under this name: "Quidsup Malicious: https://gitlab.com/quidsup/notrack-blocklists/raw/master/notrack-malware.txt" | [firebog.net](https://firebog.net/) |
-| What it does | The list's own header: "Domains classified as malware, phishing or adware" | [gitlab.com](https://gitlab.com/quidsup/notrack-blocklists/raw/master/notrack-malware.txt) |
 
 ### `https://lists.cyberhost.uk/malware.txt`
 
@@ -5119,24 +5029,6 @@ Echap stalkerware indicators - Domains used by stalkerware apps that secretly sp
 | Context | Firebog lists it under this name: "Echap's Stalkerware Indicators: https://raw.githubusercontent.com/AssoEchap/stalkerware-indicators/master/generated/hosts" | [firebog.net](https://firebog.net/) |
 | What it does | Echap's README: "Indicators of compromise (IOC) for Stalkerware and Watchware applications for Android and iOS" | [AssoEchap/stalkerware-indicators (GitHub)](https://raw.githubusercontent.com/AssoEchap/stalkerware-indicators/master/README.md) |
 
-### `https://raw.githubusercontent.com/DandelionSprout/adfilt/master/Alternate%20versions%20Anti-Malware%20List/AntiMalwareHosts.txt`
-
-Dandelion Sprout's Anti-Malware List
-
-| Shows | Evidence | Source |
-| --- | --- | --- |
-| Context | Firebog lists it under this name: "DandelionSprout's Anti Malware Filter: https://raw.githubusercontent.com/DandelionSprout/adfilt/master/Alternate%20versions%20Anti-Malware%20List/AntiMalwareHosts.txt" | [firebog.net](https://firebog.net/) |
-| What it does | The list's own header: "This list goes the extra kilometer to prevent more malware than other mainstream anti-malware lists." | [DandelionSprout/adfilt (GitHub)](https://raw.githubusercontent.com/DandelionSprout/adfilt/master/Alternate%20versions%20Anti-Malware%20List/AntiMalwareHosts.txt) |
-
-### `https://raw.githubusercontent.com/FadeMind/hosts.extras/master/add.Risk/hosts`
-
-FadeMind add.Risk - Risky sites (malware and similar)
-
-| Shows | Evidence | Source |
-| --- | --- | --- |
-| Context | Firebog lists it under this name: "Fademind's Risky Hosts: https://raw.githubusercontent.com/FadeMind/hosts.extras/master/add.Risk/hosts" | [firebog.net](https://firebog.net/) |
-| What it does | FadeMind's README: "Websites with risk content, malwares etc. **MIRROR**" | [FadeMind/hosts.extras (GitHub)](https://raw.githubusercontent.com/FadeMind/hosts.extras/master/README.md) |
-
 ### `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.txt`
 
 HaGeZi Threat Intelligence Feeds - Malware, cryptojacking, scams, spam and phishing
@@ -5145,23 +5037,6 @@ HaGeZi Threat Intelligence Feeds - Malware, cryptojacking, scams, spam and phish
 | --- | --- | --- |
 | What it does | The list's own header: "Title: HaGeZi's Threat Intelligence Feeds" | [hagezi/dns-blocklists (GitHub)](https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.txt) |
 | What it does | The list's own header: "This blocklist targets malware, cryptojacking, scams, spam, and phishing." | [hagezi/dns-blocklists (GitHub)](https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.txt) |
-
-### `https://raw.githubusercontent.com/Spam404/lists/master/main-blacklist.txt`
-
-Spam404 main blacklist - Firebog Malicious list
-
-| Shows | Evidence | Source |
-| --- | --- | --- |
-| Context | Firebog lists it under this name: "Spam404: https://raw.githubusercontent.com/Spam404/lists/master/main-blacklist.txt" | [firebog.net](https://firebog.net/) |
-
-### `https://v.firebog.net/hosts/Prigent-Crypto.txt`
-
-Fabrice Prigent's cryptojacking list (parsed by Firebog)
-
-| Shows | Evidence | Source |
-| --- | --- | --- |
-| Context | Firebog lists it under this name: "Fabrice Prigent's Cryptojacking: https://v.firebog.net/hosts/Prigent-Crypto.txt" | [firebog.net](https://firebog.net/) |
-| What it does | The list's own header: "dsi.ut-capitole.fr/blacklists/download/cryptojacking.tar.gz" | [v.firebog.net](https://v.firebog.net/hosts/Prigent-Crypto.txt) |
 
 ### `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.txt`
 
@@ -5179,24 +5054,6 @@ HaGeZi Amazon native tracker list - Trackers built into Amazon devices, apps and
 | Shows | Evidence | Source |
 | --- | --- | --- |
 | What it does | The list's own header: "Title: HaGeZi's Amazon Tracker - blocks built-in trackers from devices, apps, and OSes!" | [hagezi/dns-blocklists (GitHub)](https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.amazon.txt) |
-
-### `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.samsung.txt`
-
-HaGeZi Samsung native tracker list - Trackers built into Samsung devices, apps and operating systems
-
-| Shows | Evidence | Source |
-| --- | --- | --- |
-| What it does | The list's own header: "Title: HaGeZi's Samsung Tracker - blocks built-in trackers from devices, apps, and OSes!" | [hagezi/dns-blocklists (GitHub)](https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.samsung.txt) |
-
-### `https://hagezi-mirror.dnsbunker.org/adblock/dyndns.txt`
-
-HaGeZi Dynamic DNS - Dynamic DNS providers often abused to host malware and phishing
-
-| Shows | Evidence | Source |
-| --- | --- | --- |
-| What it does | The list's own header: "Title: HaGeZi's DynDNS - guards against dynamic DNS abuse!" | [hagezi-mirror.dnsbunker.org](https://hagezi-mirror.dnsbunker.org/adblock/dyndns.txt) |
-| What it does | The list's own header: "Blocks dynamic DNS services that get abused for phishing campaigns and other shady activity." | [hagezi-mirror.dnsbunker.org](https://hagezi-mirror.dnsbunker.org/adblock/dyndns.txt) |
-| Source | Official mirror: the page lists hagezi-mirror.dnsbunker.org as its build mirror, published with every build. | [hagezi/dns-blocklists (GitHub)](https://github.com/hagezi/dns-blocklists) |
 
 ### `https://hagezi-mirror.dnsbunker.org/adblock/doh.txt`
 
