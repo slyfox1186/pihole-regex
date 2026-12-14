@@ -127,20 +127,12 @@ sudo python3 adlist.py -e all         # turn all managed adlists back on
 sudo python3 adlist.py --help         # every option
 ```
 
-For `--add`, `--remove`, `--enable` and `--disable`, omit the items or pass
-`all` by itself (case-insensitive) to select all applicable lists. Adding selects
-the repository's lists; the other actions select only installed lists managed by
-this script, including retired lists. Numbers and URLs still select individual
-lists. Quote shell variables used as selections: `-r "$ITEMS"` rejects an empty
-value, while `-r $ITEMS` with an empty variable means remove all. `--yes` skips
-the removal confirmation.
+For `--add`, `--remove`, `--enable` and `--disable`, omit the items or pass `all` by itself (case-insensitive) to select all applicable lists. Adding selects the repository's lists; the other actions select only installed lists managed by this script, including retired lists. Numbers and URLs still select individual lists. Quote shell variables used as selections: `-r "$ITEMS"` rejects an empty value, while `-r $ITEMS` with an empty variable means remove all. `--yes` skips the removal confirmation.
 
 `pi.py` and `adlist.py` only change entries they manage, which are tagged in their comment. Entries you added with a comment of your own are never touched. Older versions of `pi.py` left some comments empty, so `pi.py` also takes over an entry that has no comment and matches one of the repository's domains. Add `--dry-run` to any change to see it first.
 
 ## Advanced: Pi-hole Database Administrator
-`scripts/pihole_admin.py` is an optional power-user toolkit for managing the Pi-hole
-databases directly (statistics, backups, optimization, removal of duplicate entries,
-query analysis, and reporting).
+`scripts/pihole_admin.py` is an optional power-user toolkit for managing the Pi-hole databases directly (statistics, backups, optimization, removal of duplicate entries, query analysis, and reporting).
 
 When you combine `--backup DIR` with other actions, the backup runs first. If it fails, the command stops before modifying either database. The blocklist counts in `--stats` and `--report` exclude disabled subscriptions and subscribed allowlists.
 
@@ -150,9 +142,7 @@ pip install tabulate                   # result tables
 pip install matplotlib pandas seaborn  # --report, --analyze-query-trends charts
 pip install rapidfuzz tld              # --find-similar, --categorize-domains
 ```
-Each package is loaded only when a command needs it, so `--help`, `--stats`,
-`--backup`, and `--optimize` work with none of them installed. `--help` lists
-which options need which package.
+Each package is loaded only when a command needs it, so `--help`, `--stats`, `--backup`, and `--optimize` work with none of them installed. `--help` lists which options need which package.
 
 ```bash
 sudo python3 scripts/pihole_admin.py --stats

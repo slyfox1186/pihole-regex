@@ -2,14 +2,11 @@
 
 This page shows why each entry in `domains/` is allowed or blocked, and the sources behind its description.
 
-- The description under each heading is the comment `pi.py` stores in Pi-hole for that entry. Adlist descriptions
-  appear only here and in `adlists.txt`.
-- Each entry has a table of evidence: what it shows, the evidence itself (quotes are copied word for word), and where
-  it comes from.
+- The description under each heading is the comment `pi.py` stores in Pi-hole for that entry. Adlist descriptions appear only here and in `adlists.txt`.
+- Each entry has a table of evidence: what it shows, the evidence itself (quotes are copied word for word), and where it comes from.
 - A "Status" line marks anything that is still unproven.
 
-Checked on 2026-11-13, 2026-11-14, 2026-11-21 and 2026-11-22. Web pages were fetched without JavaScript and every
-quote was confirmed on the live page that day. If a quote is no longer on a page, the page changed after that date.
+Checked on 2026-11-13, 2026-11-14, 2026-11-21 and 2026-11-22. Web pages were fetched without JavaScript and every quote was confirmed on the live page that day. If a quote is no longer on a page, the page changed after that date.
 
 ## Contents
 
@@ -25,19 +22,14 @@ quote was confirmed on the live page that day. If a quote is no longer on a page
 ## How the evidence was gathered
 
 - DNS: a local recursive resolver (unbound), cross-checked against 1.1.1.1.
-- TLS certificates: the organization field of a publicly trusted certificate identifies the operator; a domain-validated
-  certificate (no organization) proves only control of the name and is not used as proof of ownership.
+- TLS certificates: the organization field of a publicly trusted certificate identifies the operator; a domain-validated certificate (no organization) proves only control of the name and is not used as proof of ownership.
 - Regex behavior: tested with Pi-hole's own engine (`pihole-FTL regex-test`), not a generic regex library.
-- Blocklist membership: the maintainer's Pi-hole gravity database, the archived Block List Project lists and mmotti's
-  original regex list.
+- Blocklist membership: the maintainer's Pi-hole gravity database, the archived Block List Project lists and mmotti's original regex list.
 - Lookups: the maintainer's Pi-hole query log since 2026-11-12, reported by device type only.
-- Vendor and list-maintainer documents: Microsoft Learn, Apple's network requirements page, Pi-hole's forum list of
-  commonly allowed domains, anudeep's allowlists, Perflyst's Smart TV lists, HaGeZi issues and others, each linked.
+- Vendor and list-maintainer documents: Microsoft Learn, Apple's network requirements page, Pi-hole's forum list of commonly allowed domains, anudeep's allowlists, Perflyst's Smart TV lists, HaGeZi issues and others, each linked.
 - The maintainer's own earlier notes count only as the maintainer's report, cited by the commit that added them.
 
-A clause in a note stays only if a source below supports it. A role that could only be guessed from a host's name is
-left out. Where the purpose of a host could not be proven, the note says so. DNS and corpus results are dated
-observations: a name that returned NXDOMAIN may come back, and a rule with no current match may match new names.
+A clause in a note stays only if a source below supports it. A role that could only be guessed from a host's name is left out. Where the purpose of a host could not be proven, the note says so. DNS and corpus results are dated observations: a name that returned NXDOMAIN may come back, and a rule with no current match may match new names.
 
 
 ## Change history
@@ -56,81 +48,37 @@ Added `chat.z.ai` for Z.ai chat.
 
 ### 2026-11-22
 
-Every entry in the four `.sql` lists was checked with `pihole -q` on Pi-hole v6 (FTL v6.9) right after a gravity update.
-`pihole -q` also reports Adblock-style `||example.com^` lines for subdomains. A block entry counted as covered only when
-an adlist in `adlists.txt` blocks it (the StevenBlack list that Pi-hole installs by default was not counted). A RegEx
-block rule counted as covered only when the adlists block every name it can match, tested with a random subdomain of
-each domain the rule names.
+Every entry in the four `.sql` lists was checked with `pihole -q` on Pi-hole v6 (FTL v6.9) right after a gravity update. `pihole -q` also reports Adblock-style `||example.com^` lines for subdomains. A block entry counted as covered only when an adlist in `adlists.txt` blocks it (the StevenBlack list that Pi-hole installs by default was not counted). A RegEx block rule counted as covered only when the adlists block every name it can match, tested with a random subdomain of each domain the rule names.
 
-- Exact blocklist: removed `samsungcloudsolution.com`, `fkp`, `notice`, `noticecdn`, `oempprd`, `prov`, `sas` and
-  `vdterms.samsungcloudsolution.com` (Perflyst's Smart TV list blocks all eight) and `snap.licdn.com` (AdAway and
-  hostsVN block it).
-- RegEx blocklist: the ViperSoftX rule now lists only the 11 of its 50 names whose subdomains no adlist blocks; HaGeZi
-  Threat Intelligence Feeds blocks the other 39 with all subdomains. No other rule is fully covered: the lists block
-  the bare Samsung, LG and Spotify names that some rules target, but not their subdomains, and the general rules
-  (`ads`, `analytics`, `stats` and the like) match names no list contains.
-- Exact allowlist: stopped allowing five tracking hosts that two or more adlists block: `79423.analytics.edgekey.net`
-  (Akamai analytics), `appleglobal.102.112.2o7.net` (Adobe analytics), `mparticle.map.fastly.net` (mParticle),
-  `romeccs.microsoft.com` (WindowsSpyBlocker and HaGeZi Multi PRO) and `widget-cdn.rpxnow.com`. The other allows that
-  two lists block were kept because they keep a service working: Microsoft Defender's `spynet2` and `spynetalt`,
-  Samsung's `lcprd1.samsungcloudsolution.net` connection test and LG's `us.rdx2.lgtvsdp.com` cover art.
-- Allowlists: 247 exact and 78 RegEx allows unblock nothing today (no adlist, block rule or CNAME target blocks them).
-  They were kept on purpose as a safety net for services such as Microsoft sign-in, Apple updates and Xbox Live, in
-  case a list adds one of them later.
+- Exact blocklist: removed `samsungcloudsolution.com`, `fkp`, `notice`, `noticecdn`, `oempprd`, `prov`, `sas` and `vdterms.samsungcloudsolution.com` (Perflyst's Smart TV list blocks all eight) and `snap.licdn.com` (AdAway and hostsVN block it).
+- RegEx blocklist: the ViperSoftX rule now lists only the 11 of its 50 names whose subdomains no adlist blocks; HaGeZi Threat Intelligence Feeds blocks the other 39 with all subdomains. No other rule is fully covered: the lists block the bare Samsung, LG and Spotify names that some rules target, but not their subdomains, and the general rules (`ads`, `analytics`, `stats` and the like) match names no list contains.
+- Exact allowlist: stopped allowing five tracking hosts that two or more adlists block: `79423.analytics.edgekey.net` (Akamai analytics), `appleglobal.102.112.2o7.net` (Adobe analytics), `mparticle.map.fastly.net` (mParticle), `romeccs.microsoft.com` (WindowsSpyBlocker and HaGeZi Multi PRO) and `widget-cdn.rpxnow.com`. The other allows that two lists block were kept because they keep a service working: Microsoft Defender's `spynet2` and `spynetalt`, Samsung's `lcprd1.samsungcloudsolution.net` connection test and LG's `us.rdx2.lgtvsdp.com` cover art.
+- Allowlists: 247 exact and 78 RegEx allows unblock nothing today (no adlist, block rule or CNAME target blocks them). They were kept on purpose as a safety net for services such as Microsoft sign-in, Apple updates and Xbox Live, in case a list adds one of them later.
 
 ### 2026-11-21
 
-A review of how the lists in this collection overlap. Each change below either removes a duplicate, removes a rule
-that no longer matches anything, or narrows what the collection blocks by default.
+A review of how the lists in this collection overlap. Each change below either removes a duplicate, removes a rule that no longer matches anything, or narrows what the collection blocks by default.
 
-Every adlist was downloaded on 2026-11-21 and compared using Pi-hole v6 matching (an Adblock-style
-`||example.com^` line also covers subdomains; a hosts line covers only that name). Regexes were compiled and tested with
-libtre, the regex library Pi-hole uses. The broad block rules were also tested against the Chrome UX Report list of
-the one million most visited sites ([zakird/crux-top-lists](https://github.com/zakird/crux-top-lists)).
+Every adlist was downloaded on 2026-11-21 and compared using Pi-hole v6 matching (an Adblock-style `||example.com^` line also covers subdomains; a hosts line covers only that name). Regexes were compiled and tested with libtre, the regex library Pi-hole uses. The broad block rules were also tested against the Chrome UX Report list of the one million most visited sites ([zakird/crux-top-lists](https://github.com/zakird/crux-top-lists)).
 
-- Adlists removed: HaGeZi DGA 30 days, Gambling, URL Shortener and Referral. Together they were about 3.5 million of the
-  collection's 6.1 million entries. HaGeZi describes URL Shortener as meant for high-security setups and recommends
-  against DNS-level referral blocking, and this repository already allowed the most common shorteners. Anyone who wants
-  these lists can still add them from HaGeZi's page.
-- Adlists removed: HaGeZi native LG webOS, Roku and TikTok. HaGeZi Multi PRO already contained every domain in them
-  except HaGeZi's own test hostname; HaGeZi's FAQ says the native tracker lists are built into each Multi tier.
-- Adlists removed: FadeMind UncheckyAds (9 domains, 8 already in HaGeZi Multi PRO) and Perflyst Fire TV, Android tracking
-  and Session Replay (last changed 2023-07-13, 2021-11-24 and 2020-05-14). Perflyst's Smart TV list stays.
-- The DoH adlist's description now says what the file holds: HaGeZi's encrypted-DNS-only list. HaGeZi publishes the
-  VPN and proxy version as a separate file.
+- Adlists removed: HaGeZi DGA 30 days, Gambling, URL Shortener and Referral. Together they were about 3.5 million of the collection's 6.1 million entries. HaGeZi describes URL Shortener as meant for high-security setups and recommends against DNS-level referral blocking, and this repository already allowed the most common shorteners. Anyone who wants these lists can still add them from HaGeZi's page.
+- Adlists removed: HaGeZi native LG webOS, Roku and TikTok. HaGeZi Multi PRO already contained every domain in them except HaGeZi's own test hostname; HaGeZi's FAQ says the native tracker lists are built into each Multi tier.
+- Adlists removed: FadeMind UncheckyAds (9 domains, 8 already in HaGeZi Multi PRO) and Perflyst Fire TV, Android tracking and Session Replay (last changed 2023-07-13, 2021-11-24 and 2020-05-14). Perflyst's Smart TV list stays.
+- The DoH adlist's description now says what the file holds: HaGeZi's encrypted-DNS-only list. HaGeZi publishes the VPN and proxy version as a separate file.
 - Regex allowlist: the Google rule no longer allows `dns.google.com`, which HaGeZi's encrypted DNS list blocks.
-- Regex blocklist: removed 16 rules that matched none of 5.2 million blocklist names or the one million sites (ten
-  provider patterns already noted as having no matches, and six domains that did not resolve on 2026-11-13); six rules
-  whose domains HaGeZi Multi PRO already blocks with all subdomains; `^adserver-.*\.amazonaws\.com$`, which the
-  general adserv rule already covers; and the general `count`, `pixel` and `mads` rules, which matched 20 popular sites
-  that no list blocks (for example a government visa site and a bank). `deimos3.apple.com` is no longer blocked: the
-  only source found lists it among Apple hosts to allow. The `getbeamer.com` rule was removed because HaGeZi Multi PRO
-  already blocks its tracking hosts (`app`, `gmetrics` and `push`); the `gammaentertainment.com` rule was removed
-  because its note rested on a single report and no list in the collection blocks it.
-- Exact blocklist: removed 16 entries that HaGeZi Multi PRO or HaGeZi's encrypted DNS list already block with all
-  subdomains, and 9 CloudFront and rackcdn hosts whose owner could not be confirmed.
-- Exact allowlist: notes that named Block List Project now say which list in this collection blocks the domain today,
-  or that none does, and the `beacons-npa.gov.uk` note now names HaGeZi Multi PRO. No allow entries were removed.
+- Regex blocklist: removed 16 rules that matched none of 5.2 million blocklist names or the one million sites (ten provider patterns already noted as having no matches, and six domains that did not resolve on 2026-11-13); six rules whose domains HaGeZi Multi PRO already blocks with all subdomains; `^adserver-.*\.amazonaws\.com$`, which the general adserv rule already covers; and the general `count`, `pixel` and `mads` rules, which matched 20 popular sites that no list blocks (for example a government visa site and a bank). `deimos3.apple.com` is no longer blocked: the only source found lists it among Apple hosts to allow. The `getbeamer.com` rule was removed because HaGeZi Multi PRO already blocks its tracking hosts (`app`, `gmetrics` and `push`); the `gammaentertainment.com` rule was removed because its note rested on a single report and no list in the collection blocks it.
+- Exact blocklist: removed 16 entries that HaGeZi Multi PRO or HaGeZi's encrypted DNS list already block with all subdomains, and 9 CloudFront and rackcdn hosts whose owner could not be confirmed.
+- Exact allowlist: notes that named Block List Project now say which list in this collection blocks the domain today, or that none does, and the `beacons-npa.gov.uk` note now names HaGeZi Multi PRO. No allow entries were removed.
 
 ### 2026-11-14
 
-Five changes were made because the evidence showed a block was breaking a real service, or an allow was no longer safe.
-Everything else was kept as it was; the reason for each kept item is in its entry below.
+Five changes were made because the evidence showed a block was breaking a real service, or an allow was no longer safe. Everything else was kept as it was; the reason for each kept item is in its entry below.
 
-- Unblocked `dxtkri2c61io4.cloudfront.net`. Twitch's Extension Supervisor (`supervisor.ext-twitch.tv`), which Twitch
-  says it embeds whenever an extension loads, resolves to this CloudFront host, so blocking it broke every Twitch
-  Extension. No evidence showed it serves ads. Source: Twitch's extension documentation and DNS from two resolvers.
-- Unblocked `jc9wr0p5rbtco3ibchj4vnjz7z1lr1.ext-twitch.tv`. Twitch hosts every extension under ext-twitch.tv, and no
-  source identifies this extension or shows it serves ads; the 2023 'video ads' label had no evidence behind it.
-- Allowed `aic/eic/kic.cdplauncher.lgtvcommon.com` and `aic/eic/kic.lgchhomeapp.lgtvcommon.com`. A HaGeZi report
-  (#11544, 2026-09-23) found the LG Channels app will not launch when they are blocked, and HaGeZi unblocked them while
-  keeping LG's tracking hosts (`cdpbeacon`, `recommend` and others) blocked. Here they were blocked only by this
-  repository's `lgtvcommon.com` rule. The tracking hosts stay blocked (checked with pihole-FTL).
-- Removed the allow for `pagecdn.io`. On 2026-11-13 the domain served a script that hides from automated browsers
-  and sends visitors to an address its server picks, and its library files came back empty even with browser-style
-  request headers, so nothing can depend on it.
-- Corrected the Apple developer CDN rule to allow `playground-cdn.apple.com` and `playground-assets-cdn.apple.com`,
-  the Swift Playground hosts Apple documents; the old rule allowed only `playgrounds-` spellings.
+- Unblocked `dxtkri2c61io4.cloudfront.net`. Twitch's Extension Supervisor (`supervisor.ext-twitch.tv`), which Twitch says it embeds whenever an extension loads, resolves to this CloudFront host, so blocking it broke every Twitch Extension. No evidence showed it serves ads. Source: Twitch's extension documentation and DNS from two resolvers.
+- Unblocked `jc9wr0p5rbtco3ibchj4vnjz7z1lr1.ext-twitch.tv`. Twitch hosts every extension under ext-twitch.tv, and no source identifies this extension or shows it serves ads; the 2023 'video ads' label had no evidence behind it.
+- Allowed `aic/eic/kic.cdplauncher.lgtvcommon.com` and `aic/eic/kic.lgchhomeapp.lgtvcommon.com`. A HaGeZi report (#11544, 2026-09-23) found the LG Channels app will not launch when they are blocked, and HaGeZi unblocked them while keeping LG's tracking hosts (`cdpbeacon`, `recommend` and others) blocked. Here they were blocked only by this repository's `lgtvcommon.com` rule. The tracking hosts stay blocked (checked with pihole-FTL).
+- Removed the allow for `pagecdn.io`. On 2026-11-13 the domain served a script that hides from automated browsers and sends visitors to an address its server picks, and its library files came back empty even with browser-style request headers, so nothing can depend on it.
+- Corrected the Apple developer CDN rule to allow `playground-cdn.apple.com` and `playground-assets-cdn.apple.com`, the Swift Playground hosts Apple documents; the old rule allowed only `playgrounds-` spellings.
 
 ## Open questions
 
